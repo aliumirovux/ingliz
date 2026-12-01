@@ -42,6 +42,13 @@
     s.ms = num(o.ms);
     { const lim = Date.now() - 200 * 864e5; s.del = Object.fromEntries(Object.entries(obj(o.del)).filter(([k, v]) => k.includes(":") && Number.isFinite(v) && v !== 0 && Math.abs(v) > lim).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 800)); }
     if (o.lost && (typeof o.lost !== "object" || !day(o.lost.d))) delete s.lost;
+    // Mock Exam: section scores with the time each was taken, the essay, its last AI check, and the home-card switch.
+    if (o.mock !== undefined) {
+      const m = obj(o.mock), mr = obj(m.res), ma = obj(m.at), res = {}, at = {};
+      Object.keys(mr).forEach(k => { const v = mr[k]; if (/^[A-Z]$/.test(k) && v != null && Number.isFinite(+v)) { res[k] = Math.max(0, +v); at[k] = num(ma[k]); } });
+      const ai = m.ai && typeof m.ai === "object" && typeof m.ai.for === "string" ? m.ai : null;
+      s.mock = { res, at, essay: typeof m.essay === "string" ? m.essay.slice(0, 4000) : "", eUp: num(m.eUp), ai, hide: Number.isFinite(+m.hide) ? +m.hide : 0 };
+    }
     return s;
   }
 
@@ -91,6 +98,16 @@
     const al = a.log || {}, bl = b.log || {}; out.log = {};
     new Set(Object.keys(al).concat(Object.keys(bl))).forEach(k => { const x = al[k], y = bl[k]; out.log[k] = !x ? y : !y ? x : (y.a > x.a ? y : x); });
   
+    if (a.mock || b.mock) {
+      // Per section the newer score wins; the essay (with its AI check) by its edit time; hide: signed time, larger |t| wins.
+      const x = a.mock || {}, y = b.mock || {}, xr = x.res || {}, yr = y.res || {}, xa = x.at || {}, ya = y.at || {}, res = {}, at = {};
+      new Set(Object.keys(xr).concat(Object.keys(yr))).forEach(k => {
+        const useY = yr[k] != null && (xr[k] == null || (ya[k] || 0) >= (xa[k] || 0));
+        res[k] = useY ? yr[k] : xr[k]; at[k] = useY ? ya[k] || 0 : xa[k] || 0;
+      });
+      const e = (y.eUp || 0) >= (x.eUp || 0) ? y : x, hx = +x.hide || 0, hy = +y.hide || 0;
+      out.mock = { res, at, essay: e.essay || "", eUp: e.eUp || 0, ai: e.ai || null, hide: Math.abs(hy) >= Math.abs(hx) ? hy : hx };
+    }
     const ad = a.del || {}, bd = b.del || {}; out.del = {};
     new Set(Object.keys(ad).concat(Object.keys(bd))).forEach(k => { const x = ad[k] || 0, y = bd[k] || 0; out.del[k] = Math.abs(y) > Math.abs(x) ? y : x; });
     Object.entries(out.del).forEach(([k, v]) => {

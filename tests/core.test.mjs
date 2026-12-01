@@ -299,8 +299,32 @@ test("All versioned assets (?v=HASH) in index.html and js/app.js exist and match
 });
 
 test("All JS files parse without syntax errors", () => {
-  for (const rel of ["data/stories.js", "data/pictures.js", "js/state.js", "js/fsrs.js", "js/mastery.js", "js/pronounce.js", "js/davra.js", "js/medal.js", "js/yutuq.js", "js/app.js", "sw.js"]) {
+  for (const rel of ["data/stories.js", "data/pictures.js", "js/state.js", "js/fsrs.js", "js/mastery.js", "js/pronounce.js", "js/davra.js", "js/medal.js", "js/yutuq.js", "js/mock.js", "js/app.js", "sw.js"]) {
     const code = fs.readFileSync(path.join(ROOT, rel), "utf8");
     assert.doesNotThrow(() => new Function(code), `Syntax error in ${rel}`);
   }
+});
+
+test("js/state.js merge(): Mock Exam scores, essay and home-card switch sync between devices", () => {
+  const mac = fixState({ mock: { res: { G: 9.5 }, at: { G: 100 }, essay: "old", eUp: 5, hide: 0 } });
+  const phone = fixState({ mock: { res: { G: 12, V: 7 }, at: { G: 50, V: 200 }, essay: "new essay", eUp: 9, ai: { for: "new essay", r: { izoh: "ok" } }, hide: -300 } });
+  const m = merge(mac, phone).mock;
+  assert.deepEqual(m.res, { G: 9.5, V: 7 });
+  assert.equal(m.essay, "new essay");
+  assert.equal(m.ai.for, "new essay");
+  assert.equal(m.hide, -300);
+  assert.equal(merge({}, {}).mock, undefined);
+  assert.deepEqual(fixState({ mock: { res: { G: "x", V: 3 } } }).mock.res, { V: 3 });
+});
+
+test("js/mock.js: every exam answer passes its own checker", () => {
+  const win = {};
+  new Function("window", fs.readFileSync(path.join(ROOT, "js/mock.js"), "utf8"))(win);
+  const { ITEMS, correct } = win.MOCK._test;
+  assert.equal(ITEMS.length, 91);
+  for (const it of ITEMS) {
+    const good = it.t === "ch" ? it.a : it.show || it.a[0];
+    assert.ok(correct(it, good), `${it.id}: ${it.q || it.w.join(" ")}`);
+  }
+  assert.equal(correct(ITEMS.find(x => x.ali === "Were"), "Were"), false);
 });

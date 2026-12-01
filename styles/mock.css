@@ -1,0 +1,85 @@
+/* Mock Exam (js/mock.js) — saytning tokenlari bilan */
+.mx-home{order:-3;display:flex;align-items:center;gap:14px;background:var(--card);border-radius:24px;box-shadow:var(--shadow);padding:16px 16px 16px 18px}
+.mx-home .tx{flex:1;min-width:0}
+.mx-home h2{margin:2px 0;font:700 18px/1.2 var(--font-display);letter-spacing:-.01em}
+.mx-home p{margin:0;color:var(--muted);font-size:14px}
+.mx-go{flex:none;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--marker);color:var(--on-marker);font:600 15px var(--font-body);cursor:pointer}
+.mx-k{display:block;font-size:13px;font-weight:600;color:var(--accent-text)}
+.mx-intro h2{margin:4px 0 6px;font:700 26px/1.15 var(--font-display);letter-spacing:-.02em}
+.mx-intro p{margin:0 0 10px}
+.mx-intro .btn{margin-top:8px}
+.mx-score{font:700 52px/1 var(--font-display);margin:6px 0 8px;font-variant-numeric:tabular-nums}
+.mx-score small{font-size:18px;font-weight:500;color:var(--muted)}
+.mx-sum .mx-score{font-size:40px}
+.mx-bar{margin:10px 0 0}
+.mx-bar .l{display:flex;justify-content:space-between;font-size:14px}
+.mx-bar b{font-variant-numeric:tabular-nums}
+.mx-m{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin-top:6px}
+.mx-m i{display:block;height:100%;width:0;background:var(--ok-strong);border-radius:3px;transition:width .4s}
+.mx-q{max-width:640px;margin:0 auto}
+.mx-qh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 10px;font-size:14px;font-weight:600;color:var(--muted)}
+.mx-tm{display:inline-flex;align-items:center;gap:4px;background:var(--surface-2);border-radius:12px;padding:2px 2px 2px 10px;color:var(--ink);font-variant-numeric:tabular-nums}
+.mx-tm.low{background:var(--bad-bg);color:var(--bad)}
+.mx-tm button{width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:inherit;font:600 14px var(--font-body);cursor:pointer}
+.mx-pr{height:4px;border-radius:2px;background:var(--surface-2);overflow:hidden;margin-bottom:14px}
+.mx-pr i{display:block;height:100%;background:var(--marker);transition:width .3s}
+.mx-ctx{margin:0 0 4px;font-size:14px;color:var(--muted)}
+.mx-qt{margin:6px 0 16px;font-size:20px;line-height:1.45;font-weight:500}
+.mx-gap{display:inline-block;min-width:64px;border-bottom:2px solid var(--marker)}
+.mx-opts{display:grid;gap:8px}
+.mx-opts.g2{grid-template-columns:1fr 1fr}
+.mx-opts .opt[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--marker);background:var(--hl)}
+.mx-in,.mx-ess{width:100%;font:inherit;font-size:17px;padding:14px 16px;border-radius:16px;border:0;box-shadow:inset 0 0 0 1.5px var(--line-strong);background:var(--surface);color:var(--ink)}
+.mx-in:focus,.mx-ess:focus{outline:none;box-shadow:inset 0 0 0 2px var(--marker)}
+.mx-ess{min-height:200px;resize:vertical;line-height:1.5}
+.mx-ans{min-height:60px;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line-strong);padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.mx-ans:empty::before{content:"So'zlarni bosib gap tuzing";color:var(--muted);font-size:14px;padding:0 6px}
+.mx-tiles,.mx-tpl{display:flex;flex-wrap:wrap;gap:6px}
+.mx-tile{min-height:44px;padding:8px 14px;border:0;border-radius:12px;background:var(--surface-2);color:var(--ink);font:500 16px var(--font-body);cursor:pointer;text-align:left}
+.mx-tile[hidden]{display:none}
+.mx-tile.in{background:var(--hl);color:var(--accent-text)}
+.mx-tpl .mx-tile{font-size:14px}
+.mx-clr{margin-top:10px;min-height:44px;width:auto}
+.mx-f{display:flex;flex-direction:column;gap:6px;border-radius:18px;padding:12px 14px;margin-top:14px;font-size:15px}
+.mx-f.ok{background:var(--ok-bg);color:var(--ok)}
+.mx-f.no{background:var(--bad-bg);color:var(--bad)}
+.mx-f .w{color:var(--ink)}
+.mx-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.mx-acts .btn{flex:1 1 150px;width:auto}
+.mx-pass{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:4px 16px;margin:0 0 12px;font-size:15px}
+.mx-pass summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.mx-pass p{margin:8px 0}
+.mx-chk{list-style:none;padding:0;margin:10px 0 0;font-size:14px}
+.mx-chk li{display:flex;gap:8px;align-items:center;padding:4px 0}
+.mx-chk .d{flex:none;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line-strong);display:grid;place-items:center;font-size:12px;color:transparent}
+.mx-chk .y .d{background:var(--ok-strong);box-shadow:none;color:#fff}
+.mx-wc{display:flex;justify-content:space-between;font-size:14px;margin:8px 2px 0}
+.mx-wc b{font-variant-numeric:tabular-nums}
+.mx-warn{background:var(--bad-bg);color:var(--bad);border-radius:14px;padding:10px 12px;font-size:14px;margin:8px 0 0}
+.mx-tl{margin-top:18px}
+.mx-rev{padding:4px 16px}
+.mx-rev .r{display:flex;flex-direction:column;gap:2px;padding:10px 0;font-size:14px}
+.mx-rev .r+.r{border-top:1px solid var(--line)}
+.mx-rev s{color:var(--bad)}
+.mx-rev .c{color:var(--ok);font-weight:600}
+@media (max-width:420px){.mx-opts.g2{grid-template-columns:1fr}.mx-home{flex-wrap:wrap}.mx-go{width:100%}}
+.mx-opts .opt.ok{background:var(--ok-bg);box-shadow:inset 0 0 0 2px var(--ok-strong);color:var(--ok)}
+.mx-opts .opt.bad{background:var(--bad-bg);box-shadow:inset 0 0 0 2px var(--bad-strong);color:var(--bad)}
+.mx-tpl + .mx-pass{margin-top:16px}
+.mx-x{flex:none;width:44px;height:44px;margin:-8px -8px -8px 0;border:0;border-radius:12px;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.mx-x:hover{background:var(--press)}
+.mx-x svg{width:18px;height:18px}
+.mx-aib{margin-top:14px}
+.mx-aib svg{width:18px;height:18px}
+.mx-ai{margin-top:12px}
+.mx-ai p{margin:6px 0 0}
+.mx-chk .n .d{color:var(--muted)}
+.mx-sub{margin-top:14px}
+.mx-steps .r{display:flex;flex-direction:column;gap:2px;padding:10px 0;font-size:15px}
+.mx-steps .r+.r{border-top:1px solid var(--line)}
+.mx-steps s{color:var(--bad)}
+.mx-steps b{color:var(--ok)}
+.mx-steps .n{color:var(--muted);font-size:14px}
+.mx-okl{color:var(--ok);font-weight:600}
+.mx-ai .mx-pass{margin:12px 0 0;box-shadow:none;background:var(--surface-2)}
+@media (max-width:420px){.mx-home .tx{flex:1 1 calc(100% - 60px)}.mx-home .mx-x{order:1}.mx-home .mx-go{order:2}}

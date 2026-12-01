@@ -638,10 +638,10 @@ function render() {
   navBig(); aiFabSync(); document.title = "Ingliz tili · " + curLevel().t;
 
   { const ct = document.querySelector('nav.tabs a[data-tab="suhbat"]'), con = clOn(); if (ct && ct.hidden === con) { ct.hidden = !con; TABGEO = null; } }
-  const tab = /^(tuz|ksmashq)/.test(h) && wideNav() ? "tuz" : h === "ksmashq" ? "unitlar" : /^(|kurs|natija|xato|sozlama|yakun|gtakror|fellar|fellarmashq|fellartez|hikoyalar|iboralar|ibmashq)$/.test(h) || h.startsWith("oqish-") || h.startsWith("ibora-") || /^(dars|yozish|rasm|lahza-|sahna|suhbat)/.test(h) ? "home" : /^(unit|soz-|qolip|tuz|gapir|asos|oyin)/.test(h) ? "unitlar" : h.startsWith("gap") ? "gap" : h.startsWith("lugat") || h === "mening" || h.startsWith("boylik") || h === "xotira" ? "lugat" : "";
+  const tab = /^(tuz|ksmashq)/.test(h) && wideNav() ? "tuz" : h === "ksmashq" ? "unitlar" : /^(|kurs|natija|xato|sozlama|yakun|gtakror|fellar|fellarmashq|fellartez|hikoyalar|iboralar|ibmashq|mock|mock-run)$/.test(h) || h.startsWith("oqish-") || h.startsWith("ibora-") || /^(dars|yozish|rasm|lahza-|sahna|suhbat)/.test(h) ? "home" : /^(unit|soz-|qolip|tuz|gapir|asos|oyin)/.test(h) ? "unitlar" : h.startsWith("gap") ? "gap" : h.startsWith("lugat") || h === "mening" || h.startsWith("boylik") || h === "xotira" ? "lugat" : "";
   document.querySelectorAll("nav.tabs a").forEach(a => { a.classList.toggle("on", a.dataset.tab === tab); a.toggleAttribute("aria-current", a.dataset.tab === tab); });
 
-  document.body.classList.toggle("quizmode", h.startsWith("quiz") || h === "repetitor" || h === "yozish" || h === "rasm" || h.startsWith("lahza-") || h === "sahna" || h === "suhbat" || h === "gapmashq" || h === "tuzmashq" || h === "oyinmashq" || h === "fellarmashq" || h === "fellartez" || h === "ibmashq");
+  document.body.classList.toggle("quizmode", h.startsWith("quiz") || h === "repetitor" || h === "yozish" || h === "rasm" || h.startsWith("lahza-") || h === "sahna" || h === "suhbat" || h === "gapmashq" || h === "tuzmashq" || h === "oyinmashq" || h === "fellarmashq" || h === "fellartez" || h === "ibmashq" || h === "mock-run");
   moveLens(tab, lastTab === null); if (!same || quizy) pageIn(tab); lastTab = tab;
 
   if (h === "tuzmashq" && document.documentElement.classList.contains("typing")) return;
@@ -3206,7 +3206,7 @@ route(/^$/, () => {
     <button class="pill" id="kursb" data-k="lvl" aria-haspopup="dialog" aria-label="Darajani o'zgartirish: ${esc(lv.t)}"><span>${esc(lv.t)}</span><span class="dn">${ICON.down}</span></button>${lvReady ? `<button class="pill" id="unitb" data-k="unit" aria-haspopup="dialog" aria-label="Unitni o'zgartirish"><span>${S.course ? "Unit " + un(cu.n) : "Unitni tanlang"}</span><span class="dn">${ICON.down}</span></button>` : ""}
   </div>${meBtn()}</div>
   <div class="stack">
-    ${lvReady && !askUnit && !lv.zero ? soyaCard() : ""}${syncWarnCard()}${msCard(mast)}${lostCard()}${seen < 10 && !lv.zero ? guideCard(seen) : ""}${lvReady && !askUnit ? classCard(cu) : ""}${darsCard()}
+    ${window.MOCK && !lv.zero ? MOCK.card() : ""}${lvReady && !askUnit && !lv.zero ? soyaCard() : ""}${syncWarnCard()}${msCard(mast)}${lostCard()}${seen < 10 && !lv.zero ? guideCard(seen) : ""}${lvReady && !askUnit ? classCard(cu) : ""}${darsCard()}
     <div class="lcol">${lv.zero ? zeroCard() : !lvReady ? emptyLevelCard(lv) : askUnit ? `<section class="lesson ask-unit">
       <h2>Kursingizni tanlang</h2>
       <p class="uz">Navigate (Oxford) darajasi va kursda qaysi unitdasiz — bugungi reja shunga qarab tuziladi. Keyin yuqoridagi tugmadan o'zgartirasiz.</p>
@@ -3249,12 +3249,20 @@ route(/^$/, () => {
   app.querySelectorAll(".tl button:not([disabled])").forEach(b => b.onclick = () => plan[+b.dataset.i].run());
   if (shOn()) bindSceneHome(cu.n);
   bindSoyaHome();
+  if (window.MOCK) MOCK.bindCard();
   bindGoal();
   if (app.classList.contains("hin")) countUp(app);
   const skm = $("#skmedal"); if (skm) skm.onclick = () => mdlQuick(skm);
   const due = mdlDue(); if (due) mdlHome(due);
   else if (window.YUTUQ && S.streak.last === today()) setTimeout(() => { if (curH === "" && !(window.MEDAL && MEDAL.isOpen())) YUTUQ.daily(yuDeps()); }, app.classList.contains("hin") ? 900 : 400);
 });
+
+/* Mock Exam (js/mock.js): #mock — bo'limlar, #mock-run — sinov / Writing / natija */
+if (window.MOCK) {
+  MOCK.init({ app, nav, esc, go, toast, ICON, shuffle, confirmQuit, render, state: () => S, save, aiOn: () => aiOn(), aiAsk: b => aiAsk(b), aiErr: c => aiErr(c) });
+  route(/^mock$/, () => MOCK.cover());
+  route(/^mock-run$/, () => MOCK.page());
+}
 
 const APP_V = "202611271300";
 let updAt = 0, updShown = false;

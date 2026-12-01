@@ -5,7 +5,7 @@ import { AI_EFFORT, AI_MODEL, clip, cors, CYR, enText, json, uzText, whoUser } f
 
 const LIMIT = 120;
 
-const SMART = ["chat", "xato", "fix", "check", "davra"];
+const SMART = ["chat", "xato", "fix", "check", "davra", "insho"];
 const pick = (mode: unknown) => {
   const m = String(mode || "fix");
   return { model: AI_MODEL, effort: AI_EFFORT, max: SMART.includes(m) ? 24000 : 16000 };
@@ -89,8 +89,22 @@ function bolakPrompt(b: Record<string, unknown>) {
     `JSON: {"bolaklar": [[{"en": "...", "uz": "..."}], ...]} — gaplar tartibida, har gap uchun bitta ro'yxat.`;
 }
 
+// Mock Exam Writing: a 40–70 word essay about the student's hometown (A1). Every real mistake, the three task points, a corrected copy.
+function inshoPrompt(b: Record<string, unknown>) {
+  return `Mock Exam, Writing bo'limi (A1). Topshiriq: «Write a short essay about your hometown.» 40–70 so'z. Insho shularni o'z ichiga olishi kerak:\n` +
+    `1) shahardagi joylar; 2) odamlar va do'stlar; 3) qiziq joylar (park, do'kon, kinoteatr yoki sport markazi).\n` +
+    `O'quvchining inshosi:\n${clip(b.answer, 1200)}\n\n` +
+    `BU REJIMDA «qisqa bo'l, faqat eng muhim xato» qoidasi amal qilmaydi. Inshodagi HAR BIR haqiqiy grammatik yoki so'z xatosini matndagi tartibda alohida qadam qilib ber (6 tagacha, eng muhimlari):\n` +
+    `- xato: o'quvchi aynan nima yozgan (inglizcha bo'lak, qisqa); togri: qanday bo'lishi kerak; nega: 1 oddiy gap.\n` +
+    `Vergul, katta harf va uslubni xato hisoblama. To'g'ri yozilgan joyni xato dema.\n` +
+    `talablar — har bir talab inshoda bormi (true/false). izoh — 2–3 gap: insho umuman qanday, nimasi yaxshi va nimani qo'shish kerak.\n` +
+    `tuzatilgan — o'quvchi inshosining eng kam o'zgartirish bilan tuzatilgan to'liq nusxasi (yangi gap qo'shma).\n` +
+    `JSON: {"izoh": "...", "talablar": {"joylar": true|false, "odamlar": true|false, "qiziq": true|false}, "qadamlar": [{"xato": "...", "togri": "...", "nega": "..."}], "tuzatilgan": "..."}`;
+}
+
 function prompt(b: Record<string, unknown>) {
   if (b.mode === "chat") return chatPrompt(b);
+  if (b.mode === "insho") return inshoPrompt(b);
   if (b.mode === "bolak") return bolakPrompt(b);
   if (b.mode === "xato") return xatoPrompt(b);
   if (b.mode === "davra") return davraPrompt(b);
@@ -195,6 +209,11 @@ Deno.serve(async (req) => {
   }
   if (Array.isArray(out.qadamlar)) out.qadamlar = (out.qadamlar as Record<string, unknown>[]).filter((x) => x && !cyr.test(String(x.nega || "")) && (clip(x.togri, 200) || clip(x.nega, 400))).slice(0, 6);
   if (out.eslatma && cyr.test(String(out.eslatma))) delete out.eslatma;
+  if (b.mode === "insho") {
+    const tl = (out.talablar || {}) as Record<string, unknown>;
+    out.talablar = { joylar: tl.joylar === true, odamlar: tl.odamlar === true, qiziq: tl.qiziq === true };
+    out.tuzatilgan = enText(String(out.tuzatilgan ?? ""), 1500);
+  }
   if (chat && Array.isArray(out.qosh)) out.qosh = (out.qosh as Record<string, unknown>[]).filter((x) => x && clip(x.w, 60) && clip(x.u, 80) && !cyr.test(String(x.u))).slice(0, 3);
   return json({ ...out, left: LIMIT - used }, 200, origin);
 });

@@ -3268,7 +3268,7 @@ if (window.MOCK) {
   route(/^mock-run$/, () => MOCK.page());
 }
 
-const APP_V = "202612020144";
+const APP_V = "202612020155";
 let updAt = 0, updShown = false;
 function checkUpdate() {
   if (!/^(www\.)?easywords\.uz$|github\.io$/.test(location.hostname) || updShown || Date.now() - updAt < 6e5) return; updAt = Date.now();
@@ -7696,6 +7696,7 @@ function aiAttDraw() {
   const el = aiW && aiW.querySelector("#aiatt"); if (!el) return;
   el.innerHTML = aiAtt ? `<span class="ai-th">${aiAtt.busy ? '<span class="sk"></span>' : `<img data-hj-suppress src="${esc(aiAtt.thumb)}" alt="Qo'shilgan rasm">`}<button type="button" aria-label="Rasmni olib tashlash">${ICON.x}</button></span>` : "";
   const x = el.querySelector("button"); if (x) x.onclick = () => { aiAtt = null; aiAttDraw(); const i = $("#aiin"); if (i) i.focus(); };
+  aiSendSync();
 }
 const aiImgOf = dt => dt ? [...(dt.files || [])].find(f => /^image\//.test(f.type) || /\.hei[cf]$/i.test(f.name || "")) : null;
 /* Paste works anywhere on the page while the panel is open, except in other text fields; copied text wins over its picture. */
@@ -7790,28 +7791,37 @@ function aiDragInit(p) {
     aiPosPut(p, r.left + (e.key === "ArrowLeft" ? -k : e.key === "ArrowRight" ? k : 0), r.top + (e.key === "ArrowUp" ? -k : e.key === "ArrowDown" ? k : 0), true);
   });
 }
+/* Compact panel: the send button lights up when there is text or a picture; «Kattalashtirish» makes the panel tall
+   and wider on a wide screen and is remembered on this device. */
+const ICON_BIG = sv('<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>'), ICON_SMALL = sv('<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>');
+function aiSendSync() { const b = aiW && aiW.querySelector(".ai-send"), i = aiW && aiW.querySelector("#aiin"); if (b && i) b.classList.toggle("on", !aiBusy && (!!i.value.trim() || !!(aiAtt && !aiAtt.busy))); }
+function aiBigGet() { try { return localStorage.getItem("ee-aibig") === "1"; } catch (e) { return false; } }
+function aiBigSet(on, user) {
+  const p = aiW && aiW.querySelector(".ai-p"), b = aiW && aiW.querySelector("#aibig"); if (!p || !b) return;
+  p.classList.toggle("big", on); b.setAttribute("aria-pressed", on); b.innerHTML = on ? ICON_SMALL : ICON_BIG;
+  b.setAttribute("aria-label", on ? "Kichraytirish" : "Kattalashtirish"); b.title = b.getAttribute("aria-label");
+  if (user) { try { localStorage.setItem("ee-aibig", on ? "1" : "0"); } catch (e) {} }
+  if (p.style.left) requestAnimationFrame(() => { const r = p.getBoundingClientRect(); aiPosPut(p, r.left, r.top, !!user); });
+}
 function aiOpen() {
   if (aiW) return;
   const wide = aiWide(), w = document.createElement("div"); w.id = "aiw"; w.className = "aiw";
   w.innerHTML = `<div class="ai-bd" data-x></div><section class="ai-p" role="dialog" aria-modal="${!wide}" aria-labelledby="aih">
-    <div class="ai-top"><span class="qs-grab" aria-hidden="true"></span><div class="ai-h"><span class="ai-sp">${ICON.spark}</span><h2 id="aih">Yordamchi</h2>
-      <button class="ai-ib" id="ainew" type="button" aria-label="Yangi suhbat" title="Yangi suhbat">${ICON_PEN}</button><button class="ai-ib ai-x" type="button" data-x aria-label="Yopish">${ICON.x}</button></div></div>
+    <div class="ai-top"><span class="qs-grab" aria-hidden="true"></span><div class="ai-h"><button class="ai-ib ai-x" type="button" data-x aria-label="Yopish" title="Yopish">${ICON.x}</button><h2 id="aih" class="sr-only">Yordamchi</h2><span class="ai-gap"></span>
+      <button class="ai-ib" id="ainew" type="button" aria-label="Yangi suhbat" title="Yangi suhbat">${ICON_PEN}</button><button class="ai-ib ai-big" id="aibig" type="button" aria-pressed="false" aria-label="Kattalashtirish" title="Kattalashtirish">${ICON_BIG}</button></div></div>
     <div class="ai-msgs" id="aimsgs" aria-live="polite"></div>
-    <div class="ai-ctx" id="aictx"></div>
-    <div class="ai-sugg" role="group" aria-label="Tayyor so'rovlar">${AI_SUGG.map(([p, t]) => `<button type="button" data-p="${esc(p)}">${t}</button>`).join("")}</div>
-    <div class="ai-att" id="aiatt" aria-live="polite"></div>
-    <form class="ai-inp" id="aiform"><button class="ai-ib ai-img" id="aiimg" type="button" aria-label="Rasm qo'shish" title="Rasm qo'shish (Cmd+V ham ishlaydi)">${ICON_IMG}</button><input type="file" id="aifile" accept="image/*,.heic,.heif" hidden><textarea id="aiin" rows="1" placeholder="Savol yoki tarjima…" aria-label="Xabar" enterkeyhint="send" autocomplete="off"></textarea><button class="ai-send" type="submit" aria-label="Yuborish">${ICON_UP}</button></form>
-    <p class="ai-note" id="ainote"></p></section>`;
+    <form class="ai-box" id="aiform"><div class="ai-att" id="aiatt" aria-live="polite"></div><textarea id="aiin" rows="1" placeholder="Savol yoki tarjima…" aria-label="Xabar" enterkeyhint="send" autocomplete="off"></textarea>
+      <div class="ai-tools"><button class="ai-tb ai-img" id="aiimg" type="button" aria-label="Rasm qo'shish" title="Rasm qo'shish (Cmd+V ham ishlaydi)">${ICON.plus}</button><input type="file" id="aifile" accept="image/*,.heic,.heif" hidden><div class="ai-ctx" id="aictx"></div><span class="ai-gap"></span><button class="ai-send" type="submit" aria-label="Yuborish">${ICON_UP}</button></div></form></section>`;
   document.body.appendChild(w); aiW = w; aiCtxOff = false;
   document.body.classList.toggle("ai-open", wide);
   aiDragInit(w.querySelector(".ai-p"));
-  const inp = $("#aiin"), grow = () => { inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight, 132) + "px"; };
+  const inp = $("#aiin"), grow = () => { inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight, 132) + "px"; aiSendSync(); };
   inp.oninput = grow;
   inp.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#aiform").requestSubmit(); } };
   $("#aiform").onsubmit = e => { e.preventDefault(); const v = inp.value.trim(), a = aiAtt; if (aiBusy) return; if (a && a.busy) { toast("Rasm tayyorlanmoqda…", null, null, { type: "info" }); return; } if (!v && !a) { inp.focus(); return; } inp.value = ""; grow(); aiAtt = null; aiAttDraw(); aiSend(v, false, a); };
   const fi = $("#aifile"); $("#aiimg").onclick = () => fi.click(); fi.onchange = () => { const f = fi.files[0]; fi.value = ""; if (f) aiAttach(f); inp.focus(); };
   AI_EV.forEach(([n, f]) => document.addEventListener(n, f)); aiAttDraw();
-  w.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { inp.value = b.dataset.p; grow(); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); });
+  const big = $("#aibig"); aiBigSet(aiBigGet()); big.onclick = () => aiBigSet(!w.querySelector(".ai-p").classList.contains("big"), true);
   w.querySelectorAll("[data-x]").forEach(b => b.onclick = () => aiClose());
   $("#ainew").onclick = () => { if (!AIC.m.length) return; const old = AIC.m; AIC.m = []; aicSave(); aiDraw(); toast("Suhbat tozalandi", "Qaytarish", () => { AIC.m = old; aicSave(); aiDraw(); }); };
   w.addEventListener("keydown", aiKey);
@@ -7856,21 +7866,27 @@ function aiAnsH(d, i) {
   const chip = (x, k) => { const s = aiWordState(x.w), done = s.st !== "new";
     return `<button type="button" class="ai-add${done ? " done" : ""}" data-i="${i}" data-k="${k}"${done ? " disabled" : ""}>${done ? ICON.check : ICON.plus}<span lang="en">${esc(x.w)}</span>${done ? `<small>${s.st === "book" ? "kitobda bor" : "lug'atda"}</small>` : ""}</button>`; };
   const mis = d.misol && d.misol.en ? `<p class="aic-ex" lang="en">${esc(d.misol.en)}${d.misol.uz ? `<span>${esc(d.misol.uz)}</span>` : ""}</p>` : "";
-  return `<div class="ai-a"><p class="ai-k">${ICON.spark}${AI_TUR[tur]}</p><div class="ai-c">
+  const last = i === AIC.m.length - 1, q = last && AIC.m[i - 1] && AIC.m[i - 1].r === "u" && !AIC.m[i - 1].p ? AIC.m[i - 1].t : "";
+  return `<div class="ai-a"><p class="ai-k sr-only">${AI_TUR[tur]}</p><div class="ai-c">
     ${tur === "tekshirish" ? `<p class="ai-v ${d.togri ? "ok" : "no"}">${d.togri ? ICON.check + "To'g'ri" : "Tuzatilgan gap"}</p>` : ""}
     ${d.en ? `<p class="ai-en" lang="en">${esc(d.en)}</p>` : ""}${d.en && d.pron ? `<p class="ai-pr">${esc(d.pron)}</p>` : ""}${d.uz && tur === "soz" ? `<p class="ai-uz">${esc(d.uz)}</p>` : ""}
     ${d.izoh ? `<p class="ai-iz">${esc(d.izoh)}</p>` : ""}${mis}
-    ${d.en ? `<button type="button" class="ai-say" data-say="${esc(d.en)}" aria-label="Eshitish">${ICON.vol}</button>` : ""}</div>
-    ${adds.length || d.en ? `<div class="ai-acts">${adds.map(chip).join("")}${d.en ? `<button type="button" class="ai-cp" data-cp="${esc(d.en)}">${ICON_COPY}<span>Nusxa</span></button>` : ""}</div>` : ""}</div>`;
+    </div>
+    ${adds.length ? `<div class="ai-acts">${adds.map(chip).join("")}</div>` : ""}
+    <div class="ai-row">${d.en ? `<button type="button" class="ai-tb" data-say="${esc(d.en)}" aria-label="Eshitish" title="Eshitish">${ICON.vol}</button><button type="button" class="ai-tb" data-cp="${esc(d.en)}" aria-label="Nusxa olish" title="Nusxa olish">${ICON_COPY}</button>` : ""}${q ? `<button type="button" class="ai-tb" data-again="${i}" aria-label="Qayta so'rash" title="Qayta so'rash">${ICON.redo}</button>` : ""}</div></div>`;
 }
 let aiOrbStop = null;
 function aiDraw() {
   if (aiOrbStop) { aiOrbStop(); aiOrbStop = null; }
   const box = aiW && aiW.querySelector("#aimsgs"); if (!box) return;
   box.innerHTML = AIC.m.length ? AIC.m.map((x, i) => x.r === "u" ? `<div class="ai-u">${x.p && /^data:image\/jpeg;base64,/.test(x.p) ? `<img class="ai-ph" data-hj-suppress src="${esc(x.p)}" alt="Yuborilgan rasm">` : ""}${esc(x.t)}</div>`
-      : x.r === "e" ? `<div class="ai-a"><p class="ai-k">${ICON.spark}Yordamchi</p><div class="ai-err ${x.c === "limit" ? "warn" : ""}" role="alert">${ICON.info}<span>${esc(x.t)}</span></div>${(x.q || x.pi) && x.c !== "limit" && x.c !== "not_allowed" && x.c !== "bad_image" ? `<button type="button" class="ai-retry" data-retry="${i}">${ICON.redo}Qayta urinish</button>` : ""}</div>`
+      : x.r === "e" ? `<div class="ai-a"><p class="ai-k sr-only">Yordamchi</p><div class="ai-err ${x.c === "limit" ? "warn" : ""}" role="alert">${ICON.info}<span>${esc(x.t)}</span></div>${(x.q || x.pi) && x.c !== "limit" && x.c !== "not_allowed" && x.c !== "bad_image" ? `<button type="button" class="ai-retry" data-retry="${i}">${ICON.redo}Qayta urinish</button>` : ""}</div>`
       : aiAnsH(x.d, i)).join("") + (aiBusy ? (window.ThinkingOrbs ? `<div class="ai-think" role="status"><canvas class="ai-orb" aria-hidden="true"></canvas><span>O'ylayapti…</span></div>` : `<div class="ai-a" aria-label="Javob yozilmoqda"><p class="ai-k">${ICON.spark}Yordamchi</p><div class="sk"></div><div class="sk" style="width:72%"></div><div class="sk" style="width:84%"></div></div>`) : "")
-    : `<div class="ai-hello"><p>Nima yordam kerak?</p><span>Ish xabarini tarjima qilish, gapingizni tekshirish yoki so'z ma'nosi. Har javobdagi so'zni bir bosishda lug'atingizga qo'shasiz.</span></div>`;
+    : `<div class="ai-hello"><p>Nima yordam kerak?</p><span>Tarjima, gapni tekshirish yoki so'z ma'nosi. Javobdagi so'zni bir bosishda lug'atingizga qo'shasiz.</span><div class="ai-sugg" role="group" aria-label="Tayyor so'rovlar">${AI_SUGG.map(([p, t]) => `<button type="button" data-p="${esc(p)}">${t}</button>`).join("")}</div></div>`;
+  const left = AIC.ld === today() && Number.isFinite(AIC.left) ? AIC.left : null;
+  if (AIC.m.length && !aiBusy) box.insertAdjacentHTML("beforeend", `<p class="ai-disc">AI xato qilishi mumkin · ${left != null ? `bugun ${left} ta so'rov qoldi` : `kuniga ${AI_LIMIT} ta so'rov`}</p>`);
+  box.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { const inp = $("#aiin"); inp.value = b.dataset.p; inp.dispatchEvent(new Event("input")); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); });
+  box.querySelectorAll("[data-again]").forEach(b => b.onclick = () => { const i = +b.dataset.again, u = AIC.m[i - 1]; if (aiBusy || !u || u.r !== "u") return; AIC.m.splice(i, 1); aiSend(u.t, true); });
   const orb = box.querySelector(".ai-orb"); if (orb) aiOrbStop = window.ThinkingOrbs.mount(orb, { state: "composing", preset: 64, css: 44 });
   box.querySelectorAll("[data-say]").forEach(b => b.onclick = () => say(b.dataset.say));
   box.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { try { navigator.clipboard.writeText(b.dataset.cp).then(() => toast("Nusxa olindi"), () => toast("Nusxa olib bo'lmadi", null, null, { type: "warn" })); } catch (e) { toast("Nusxa olib bo'lmadi", null, null, { type: "warn" }); } });
@@ -7883,9 +7899,7 @@ function aiDraw() {
     else if (r.st === "book") toast(`«${x.w}» kitobda bor`, null, null, { type: "info", sub: `Unit ${un(r.unit)} · rejaga o'zi tushadi` });
     aiDraw();
   });
-  const note = aiW.querySelector("#ainote"), left = AIC.ld === today() && Number.isFinite(AIC.left) ? AIC.left : null;
-  note.textContent = (left != null ? `Bugun ${left} ta so'rov qoldi` : `Kuniga ${AI_LIMIT} ta so'rov`) + " · AI xato qilishi mumkin";
-  aiW.querySelector(".ai-send").disabled = aiBusy;
+  aiW.querySelector(".ai-send").disabled = aiBusy; aiSendSync();
   const down = () => { box.scrollTop = box.scrollHeight; };
   requestAnimationFrame(down); box.querySelectorAll(".ai-ph").forEach(i => { if (!i.complete) i.onload = down; });
 }

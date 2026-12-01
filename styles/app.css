@@ -2678,3 +2678,46 @@ body .tl-wn{margin:0 0 4px;font-size:14px}body .tl-ok{color:var(--ok);font-weigh
 .ai-think span{animation:ai-think-fade 1.6s ease-in-out infinite}
 @keyframes ai-think-fade{50%{opacity:.55}}
 @media (prefers-reduced-motion:reduce){.ai-think span{animation:none}}
+/* Assistant panel — compact (variant A, Gemini-like): icon-only header, card-less replies with an icon row,
+   one input card with its tools inside, ready prompts only in the empty state, disclaimer under the last reply. */
+.ai-h{gap:6px}
+.ai-h .ai-gap{flex:1}
+.ai-h .ai-ib{width:40px;height:40px;background:var(--surface-2);color:var(--ink)}
+.ai-h .ai-ib:hover{background:var(--line)}
+.ai-big{display:none}
+.ai-top{padding:10px 12px 4px}
+.ai-msgs{padding:6px 18px 12px;gap:14px}
+.ai-hello{margin:auto 0;padding:10px 4px;text-align:center}
+.ai-hello .ai-sugg{flex-wrap:wrap;justify-content:center;overflow:visible;padding:14px 0 0}
+.ai-u{border-radius:20px;padding:10px 16px}
+.ai-c{background:none;border-radius:0;padding:0}
+.ai-en{padding-right:0}
+.ai-iz{font-size:15px}
+.aic-ex{margin:10px 0 0;padding-left:12px;border-left:3px solid var(--line)}
+.ai-acts{margin-top:10px;gap:6px}
+.ai-add{min-height:36px;padding:0 12px;font-size:13.5px}
+.ai-row{display:flex;gap:2px;margin:6px 0 0 -8px}
+.ai-row:empty{display:none}
+.ai-tb{flex:none;width:36px;height:36px;border:0;border-radius:10px;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.ai-tb:hover{background:var(--surface-2);color:var(--ink)}
+.ai-tb svg{width:18px;height:18px}
+.ai-disc{margin:-4px 0 0;color:var(--muted);font-size:12.5px}
+.ai-box{flex:none;margin:6px 12px 12px;padding:12px 12px 8px 16px;border-radius:24px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);display:flex;flex-direction:column}
+.ai-box:focus-within{box-shadow:inset 0 0 0 1.5px var(--marker)}
+.ai-box textarea{width:100%;min-height:24px;max-height:132px;resize:none;border:0;background:none;color:var(--ink);padding:2px 0;font:400 16px/1.45 var(--font-body);outline:none}
+.ai-box textarea::placeholder{color:var(--muted)}
+.ai-box textarea:focus,.ai-box textarea:focus-visible{outline:none!important;box-shadow:none!important}
+.ai-tools{display:flex;align-items:center;gap:6px;margin:8px 0 0 -6px}
+.ai-tools .ai-gap{flex:1}
+.ai-tools .ai-ctx{padding:0;min-width:0}
+.ai-tools .ai-ctxc{padding:2px 2px 2px 10px;border-radius:999px;font-size:12.5px}
+.ai-tools .ai-ctxc button{width:28px;height:28px;border-radius:50%}
+.ai-box .ai-att{padding:0 0 8px}
+.ai-box .ai-send{width:36px;height:36px;background:var(--surface-2);color:var(--muted);transition:background .15s,color .15s}
+.ai-box .ai-send.on{background:var(--marker);color:var(--on-marker)}
+.ai-box .ai-send svg{width:18px;height:18px}
+@media (min-width:980px){
+  .ai-big{display:grid}
+  .ai-p.big{width:min(620px,calc(100vw - 32px));height:calc(100dvh - 32px);top:16px;bottom:auto}
+}
+@media (prefers-reduced-motion:reduce){.ai-box .ai-send{transition:none}}

@@ -365,6 +365,9 @@ test("js/mock.js: built-in drill sentences have one blank and pass their own che
     for (const [q, a] of list) {
       assert.equal((q.match(/___/g) || []).length, 1, `${tp}: ${q}`);
       for (const x of a) assert.ok(correct({ t: "gap", a }, x), `${tp}: ${q} <- ${x}`);
+      // a[0] is shown to the student as the right answer, so it must be spelled properly.
+      assert.doesNotMatch(a[0], /\b(arent|isnt|wasnt|werent|cant|dont|doesnt|didnt|id|theres|i)\b/, `${tp}: ${a[0]}`);
+      if (/→\s*___$/.test(q)) assert.match(a[0], /^[A-Z].*[.?]$/, `${tp}: ${a[0]}`);
     }
   }
 });

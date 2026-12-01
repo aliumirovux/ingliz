@@ -3264,7 +3264,7 @@ if (window.MOCK) {
   route(/^mock-run$/, () => MOCK.page());
 }
 
-const APP_V = "202612011433";
+const APP_V = "202612011458";
 let updAt = 0, updShown = false;
 function checkUpdate() {
   if (!/^(www\.)?easywords\.uz$|github\.io$/.test(location.hostname) || updShown || Date.now() - updAt < 6e5) return; updAt = Date.now();
@@ -7650,7 +7650,7 @@ async function aiAsk(body) {
   try {
     const r = await fetch(SB.url + "/functions/v1/tushuntir", { method: "POST", signal: ctl.signal, headers: { apikey: SB.key, Authorization: "Bearer " + tok, "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(d.error || "http"), { code: r.status === 429 ? "limit" : r.status === 401 ? "auth" : r.status === 403 ? "not_allowed" : d.error === "no_key" ? "no_key" : "fail" });
+    if (!r.ok) throw Object.assign(new Error(d.error || "http"), { code: r.status === 429 ? "limit" : r.status === 401 ? "auth" : r.status === 403 ? "not_allowed" : d.error === "no_key" ? "no_key" : d.error === "bad_image" ? "bad_image" : "fail" });
     return d;
   } catch (e) { if (!e.code) e.code = e.name === "AbortError" && navigator.onLine !== false ? "slow" : "offline"; throw e; }
   finally { clearTimeout(tm); }
@@ -7661,7 +7661,54 @@ const aiExample = m => m && m.en ? `<div class="ai-ex" ><b>${esc(m.en)}</b><butt
 const AIC_KEY = "ingliz-ai-chat", AIC_MAX = 20, AI_LIMIT = 120;
 const ICON_UP = sv('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>'), ICON_COPY = sv('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>');
 let AIC = (() => { try { const o = JSON.parse(localStorage.getItem(AIC_KEY) || "null"); return o && Array.isArray(o.m) ? o : { m: [] }; } catch (e) { return { m: [] }; } })();
-const aicSave = () => { AIC.m = AIC.m.slice(-AIC_MAX); try { localStorage.setItem(AIC_KEY, JSON.stringify(AIC)); } catch (e) {} };
+/* Pictures in the chat: shrunk on the device. The full picture lives only in memory (AI_RS, for retries); the chat history keeps a small thumbnail. */
+const ICON_IMG = sv('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 5-5 3.5 3.5L16 13l4 4"/>');
+const AI_RS = new Map(); let aiAtt = null, aiAttSeq = 0;
+async function aiShrink(f) {
+  let bmp;
+  try { bmp = await createImageBitmap(f); } catch (e) { const b = await rsDecode(f); if (!b) throw new Error("decode"); bmp = await createImageBitmap(b); }
+  const jpg = (max, q) => {
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", q);
+  };
+  let out = "";
+  for (const [m, q] of [[1568, .88], [1568, .75], [1200, .7]]) { out = jpg(m, q); if (out.length < 1.9e6) break; }
+  const thumb = jpg(320, .7), data = out.split(",")[1] || "";
+  if (bmp.close) bmp.close();
+  if (data.length < 100 || data.length > 1.95e6) throw new Error("size");
+  return { data, thumb };
+}
+async function aiAttach(f) {
+  if (!f || !aiW) return;
+  if (!/^image\//.test(f.type || "") && !/\.(jpe?g|png|webp|hei[cf])$/i.test(f.name || "")) { toast("Bu fayl rasm emas", null, null, { type: "warn", sub: "JPG, PNG, WebP yoki HEIC tanlang" }); return; }
+  const my = aiAtt = { id: "r" + Date.now() + (++aiAttSeq), busy: true }; aiAttDraw();
+  try { const r = await aiShrink(f); if (aiAtt !== my) return; Object.assign(my, r, { busy: false }); }
+  catch (e) { if (aiAtt !== my) return; aiAtt = null; toast("Rasm ochilmadi", null, null, { type: "warn", sub: "Boshqa rasm yoki skrinshot bilan urinib ko'ring" }); }
+  aiAttDraw();
+}
+function aiAttDraw() {
+  const el = aiW && aiW.querySelector("#aiatt"); if (!el) return;
+  el.innerHTML = aiAtt ? `<span class="ai-th">${aiAtt.busy ? '<span class="sk"></span>' : `<img data-hj-suppress src="${esc(aiAtt.thumb)}" alt="Qo'shilgan rasm">`}<button type="button" aria-label="Rasmni olib tashlash">${ICON.x}</button></span>` : "";
+  const x = el.querySelector("button"); if (x) x.onclick = () => { aiAtt = null; aiAttDraw(); const i = $("#aiin"); if (i) i.focus(); };
+}
+const aiImgOf = dt => dt ? [...(dt.files || [])].find(f => /^image\//.test(f.type) || /\.hei[cf]$/i.test(f.name || "")) : null;
+/* Paste works anywhere on the page while the panel is open, except in other text fields; copied text wins over its picture. */
+const aiPaste = e => {
+  if (!aiW || (!aiW.contains(e.target) && inField(e.target))) return;
+  const f = aiImgOf(e.clipboardData), t = e.clipboardData ? e.clipboardData.getData("text/plain").trim() : "";
+  if (!f || (t && t !== f.name)) return; // a file copied in Finder carries its own name as text
+  e.preventDefault(); aiAttach(f);
+};
+/* Drop works on the whole page while the panel is open, unless the page's own drop area took it. */
+const aiHasF = e => !!aiW && !e.defaultPrevented && !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+const aiHint = on => { const p = aiW && aiW.querySelector(".ai-p"); if (p) p.classList.toggle("drop", on); };
+const aiOver = e => { if (aiHasF(e)) { e.preventDefault(); aiHint(true); } };
+const aiLeave = e => { if (!e.relatedTarget) aiHint(false); };
+const aiDrop = e => { aiHint(false); if (!aiHasF(e)) return; e.preventDefault(); aiAttach(aiImgOf(e.dataTransfer) || e.dataTransfer.files[0]); };
+const AI_EV = [["paste", aiPaste], ["dragover", aiOver], ["dragleave", aiLeave], ["drop", aiDrop]];
+const aicSave = () => { AIC.m = AIC.m.slice(-AIC_MAX); try { localStorage.setItem(AIC_KEY, JSON.stringify(AIC)); } catch (e) { try { localStorage.setItem(AIC_KEY, JSON.stringify(AIC, (k, v) => k === "p" ? undefined : v)); } catch (e2) {} } };
 const aiOn = () => !!AUTH && cloud.kind !== "claude" && AI_ALLOW.includes(String(AUTH.email || "").toLowerCase());
 const aiHideRoute = h => /^(quiz|repetitor|dars-|yozish|rasm|lahza-|sahna|suhbat|gapmashq|tuzmashq|oyinmashq|fellarmashq|fellartez|ibmashq|tinglash-\d)/.test(h);
 const aiWide = () => matchMedia("(min-width:980px)").matches;
@@ -7704,14 +7751,17 @@ function aiOpen() {
     <div class="ai-msgs" id="aimsgs" aria-live="polite"></div>
     <div class="ai-ctx" id="aictx"></div>
     <div class="ai-sugg" role="group" aria-label="Tayyor so'rovlar">${AI_SUGG.map(([p, t]) => `<button type="button" data-p="${esc(p)}">${t}</button>`).join("")}</div>
-    <form class="ai-inp" id="aiform"><textarea id="aiin" rows="1" placeholder="Tarjima yoki savol yozing…" aria-label="Xabar" enterkeyhint="send" autocomplete="off"></textarea><button class="ai-send" type="submit" aria-label="Yuborish">${ICON_UP}</button></form>
+    <div class="ai-att" id="aiatt" aria-live="polite"></div>
+    <form class="ai-inp" id="aiform"><button class="ai-ib ai-img" id="aiimg" type="button" aria-label="Rasm qo'shish" title="Rasm qo'shish (Cmd+V ham ishlaydi)">${ICON_IMG}</button><input type="file" id="aifile" accept="image/*,.heic,.heif" hidden><textarea id="aiin" rows="1" placeholder="Savol yoki tarjima…" aria-label="Xabar" enterkeyhint="send" autocomplete="off"></textarea><button class="ai-send" type="submit" aria-label="Yuborish">${ICON_UP}</button></form>
     <p class="ai-note" id="ainote"></p></section>`;
   document.body.appendChild(w); aiW = w; aiCtxOff = false;
   document.body.classList.toggle("ai-open", wide);
   const inp = $("#aiin"), grow = () => { inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight, 132) + "px"; };
   inp.oninput = grow;
   inp.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#aiform").requestSubmit(); } };
-  $("#aiform").onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) { inp.focus(); return; } inp.value = ""; grow(); aiSend(v); };
+  $("#aiform").onsubmit = e => { e.preventDefault(); const v = inp.value.trim(), a = aiAtt; if (aiBusy) return; if (a && a.busy) { toast("Rasm tayyorlanmoqda…", null, null, { type: "info" }); return; } if (!v && !a) { inp.focus(); return; } inp.value = ""; grow(); aiAtt = null; aiAttDraw(); aiSend(v, false, a); };
+  const fi = $("#aifile"); $("#aiimg").onclick = () => fi.click(); fi.onchange = () => { const f = fi.files[0]; fi.value = ""; if (f) aiAttach(f); inp.focus(); };
+  AI_EV.forEach(([n, f]) => document.addEventListener(n, f)); aiAttDraw();
   w.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { inp.value = b.dataset.p; grow(); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); });
   w.querySelectorAll("[data-x]").forEach(b => b.onclick = () => aiClose());
   $("#ainew").onclick = () => { if (!AIC.m.length) return; const old = AIC.m; AIC.m = []; aicSave(); aiDraw(); toast("Suhbat tozalandi", "Qaytarish", () => { AIC.m = old; aicSave(); aiDraw(); }); };
@@ -7725,7 +7775,7 @@ const aiKey = e => { if (e.key === "Escape") { e.preventDefault(); aiClose(); } 
 const aiPop = () => aiClose(true);
 function aiClose(fromNav) {
   const w = aiW; if (!w) return; aiW = null;
-  removeEventListener("popstate", aiPop);
+  removeEventListener("popstate", aiPop); AI_EV.forEach(([n, f]) => document.removeEventListener(n, f));
   if (!fromNav && history.state && history.state.ai) history.back();
   w.classList.remove("on"); document.body.classList.remove("ai-open");
   setTimeout(() => w.remove(), 320);
@@ -7766,13 +7816,13 @@ function aiAnsH(d, i) {
 }
 function aiDraw() {
   const box = aiW && aiW.querySelector("#aimsgs"); if (!box) return;
-  box.innerHTML = AIC.m.length ? AIC.m.map((x, i) => x.r === "u" ? `<div class="ai-u">${esc(x.t)}</div>`
-      : x.r === "e" ? `<div class="ai-a"><p class="ai-k">${ICON.spark}Yordamchi</p><div class="ai-err ${x.c === "limit" ? "warn" : ""}" role="alert">${ICON.info}<span>${esc(x.t)}</span></div>${x.q && x.c !== "limit" && x.c !== "not_allowed" ? `<button type="button" class="ai-retry" data-retry="${i}">${ICON.redo}Qayta urinish</button>` : ""}</div>`
+  box.innerHTML = AIC.m.length ? AIC.m.map((x, i) => x.r === "u" ? `<div class="ai-u">${x.p && /^data:image\/jpeg;base64,/.test(x.p) ? `<img class="ai-ph" data-hj-suppress src="${esc(x.p)}" alt="Yuborilgan rasm">` : ""}${esc(x.t)}</div>`
+      : x.r === "e" ? `<div class="ai-a"><p class="ai-k">${ICON.spark}Yordamchi</p><div class="ai-err ${x.c === "limit" ? "warn" : ""}" role="alert">${ICON.info}<span>${esc(x.t)}</span></div>${(x.q || x.pi) && x.c !== "limit" && x.c !== "not_allowed" && x.c !== "bad_image" ? `<button type="button" class="ai-retry" data-retry="${i}">${ICON.redo}Qayta urinish</button>` : ""}</div>`
       : aiAnsH(x.d, i)).join("") + (aiBusy ? `<div class="ai-a" aria-label="Javob yozilmoqda"><p class="ai-k">${ICON.spark}Yordamchi</p><div class="sk"></div><div class="sk" style="width:72%"></div><div class="sk" style="width:84%"></div></div>` : "")
     : `<div class="ai-hello"><p>Nima yordam kerak?</p><span>Ish xabarini tarjima qilish, gapingizni tekshirish yoki so'z ma'nosi. Har javobdagi so'zni bir bosishda lug'atingizga qo'shasiz.</span></div>`;
   box.querySelectorAll("[data-say]").forEach(b => b.onclick = () => say(b.dataset.say));
   box.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { try { navigator.clipboard.writeText(b.dataset.cp).then(() => toast("Nusxa olindi"), () => toast("Nusxa olib bo'lmadi", null, null, { type: "warn" })); } catch (e) { toast("Nusxa olib bo'lmadi", null, null, { type: "warn" }); } });
-  box.querySelectorAll("[data-retry]").forEach(b => b.onclick = () => { const x = AIC.m[+b.dataset.retry]; AIC.m.splice(+b.dataset.retry, 1); aiSend(x.q, true); });
+  box.querySelectorAll("[data-retry]").forEach(b => b.onclick = () => { const x = AIC.m[+b.dataset.retry], a = x.pi ? AI_RS.get(x.pi) : null; if (aiBusy) return; if (x.pi && !a) { toast("Rasmni qayta qo'shing", null, null, { type: "info", sub: "Sahifa yangilangani uchun rasm saqlanmagan" }); return; } AIC.m.splice(+b.dataset.retry, 1); aiSend(x.q, true, a); });
   box.querySelectorAll(".ai-add:not(.done)").forEach(b => b.onclick = () => {
     const d = AIC.m[+b.dataset.i].d, list = Array.isArray(d.qosh) && d.qosh.length ? d.qosh.filter(x => x && x.w && x.u) : [{ w: d.en, u: d.uz }], x = list[+b.dataset.k]; if (!x) return;
     const same = norm(x.w) === norm(d.en || "");
@@ -7784,22 +7834,25 @@ function aiDraw() {
   const note = aiW.querySelector("#ainote"), left = AIC.ld === today() && Number.isFinite(AIC.left) ? AIC.left : null;
   note.textContent = (left != null ? `Bugun ${left} ta so'rov qoldi` : `Kuniga ${AI_LIMIT} ta so'rov`) + " · AI xato qilishi mumkin";
   aiW.querySelector(".ai-send").disabled = aiBusy;
-  requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+  const down = () => { box.scrollTop = box.scrollHeight; };
+  requestAnimationFrame(down); box.querySelectorAll(".ai-ph").forEach(i => { if (!i.complete) i.onload = down; });
 }
-const aiChatErr = c => c === "limit" ? `Bugungi ${AI_LIMIT} ta so'rov tugadi. Ertaga yana — mashqlar ishlayveradi.` : c === "offline" ? "Internet yo'q. Lug'at va mashqlar oflayn ishlaydi, yordamchi esa internet qaytganda." : c === "auth" ? "Hisobga qayta kirish kerak (Sozlamalar)." : c === "not_allowed" ? "Yordamchi bu hisob uchun yoqilmagan." : c === "slow" ? "Javob kechikdi — server band. Qayta urinib ko'ring." : "Javob olinmadi. Qayta urinib ko'ring.";
-async function aiSend(text, retry) {
+const aiChatErr = c => c === "limit" ? `Bugungi ${AI_LIMIT} ta so'rov tugadi. Ertaga yana — mashqlar ishlayveradi.` : c === "offline" ? "Internet yo'q. Lug'at va mashqlar oflayn ishlaydi, yordamchi esa internet qaytganda." : c === "auth" ? "Hisobga qayta kirish kerak (Sozlamalar)." : c === "not_allowed" ? "Yordamchi bu hisob uchun yoqilmagan." : c === "slow" ? "Javob kechikdi — server band. Qayta urinib ko'ring." : c === "bad_image" ? "Rasm qabul qilinmadi. Boshqa rasm bilan urinib ko'ring." : "Javob olinmadi. Qayta urinib ko'ring.";
+async function aiSend(text, retry, att) {
   if (aiBusy) return;
   const prev = AIC.m.slice();
-  if (!retry) AIC.m.push({ r: "u", t: text });
+  if (att) { AI_RS.set(att.id, att); while (AI_RS.size > 5) AI_RS.delete(AI_RS.keys().next().value); }
+  if (!retry) AIC.m.push(att ? { r: "u", t: text, p: att.thumb } : { r: "u", t: text });
   aiBusy = true; aiDraw();
-  const hist = []; for (let i = 0; i < prev.length - 1; i++) if (prev[i].r === "u" && prev[i + 1].r === "a") { const d = prev[i + 1].d; hist.push({ q: prev[i].t, a: [d.en, d.izoh].filter(Boolean).join(" — ") }); }
+  const hist = []; for (let i = 0; i < prev.length - 1; i++) if (prev[i].r === "u" && prev[i + 1].r === "a") { const d = prev[i + 1].d; hist.push({ q: prev[i].p ? "(rasm) " + prev[i].t : prev[i].t, a: [d.en, d.izoh].filter(Boolean).join(" — ") }); }
   const c = aiCtxOff ? null : aiCtx();
   try {
-    const d = await aiAsk({ mode: "chat", text, history: hist.slice(-4), page: c ? c.detail : "" });
+    const d = await aiAsk(Object.assign({ mode: "chat", text, history: hist.slice(-4), page: c ? c.detail : "" }, att ? { rasm: { type: "image/jpeg", data: att.data } } : {}));
+    if (att) AI_RS.delete(att.id);
     if (Number.isFinite(d.left)) { AIC.left = d.left; AIC.ld = today(); }
     delete d.left; AIC.m.push({ r: "a", d });
   } catch (e) {
-    AIC.m.push({ r: "e", t: aiChatErr(e.code), c: e.code, q: text });
+    AIC.m.push(Object.assign({ r: "e", t: aiChatErr(e.code), c: e.code, q: text }, att ? { pi: att.id } : {}));
     if (e.code === "limit") { AIC.left = 0; AIC.ld = today(); }
   }
   aiBusy = false; aicSave(); if (aiW) aiDraw();

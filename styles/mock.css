@@ -83,3 +83,28 @@
 .mx-okl{color:var(--ok);font-weight:600}
 .mx-ai .mx-pass{margin:12px 0 0;box-shadow:none;background:var(--surface-2)}
 @media (max-width:420px){.mx-home .tx{flex:1 1 calc(100% - 60px)}.mx-home .mx-x{order:1}.mx-home .mx-go{order:2}}
+/* mistakes list and the 5-sentence drill */
+.mx-mist{padding:14px 16px}
+.mx-mist + .mx-mist{margin-top:10px}
+.mx-mh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mx-mh span{font-size:13px;color:var(--muted)}
+.mx-rule{margin:6px 0 4px;padding:8px 12px;border-left:3px solid var(--marker);background:var(--surface-2);border-radius:4px 12px 12px 4px;font-size:14px;color:var(--ink)}
+.mx-mist .r{display:flex;flex-direction:column;gap:2px;padding:10px 0;font-size:15px}
+.mx-mist .r + .r{border-top:1px solid var(--line)}
+.mx-mist s{color:var(--bad)}
+.mx-mist .c{color:var(--ok)}
+.mx-mist .n{font-size:13px;color:var(--muted)}
+.mx-src{margin-bottom:14px}
+.mx-src p{margin:6px 0 0}
+.mx-oq{font-weight:500}
+.mx-dots{display:inline-flex;gap:6px}
+.mx-dots i{width:10px;height:10px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1.5px var(--line-strong)}
+.mx-dots i.on{box-shadow:inset 0 0 0 2px var(--marker)}
+.mx-dots i.ok{background:var(--ok-strong);box-shadow:none}
+.mx-dots i.no{background:var(--bad-strong);box-shadow:none}
+.mx-uz{margin:-8px 0 14px;color:var(--muted);font-size:15px}
+.mx-all .mx-rev{padding:0 0 8px}
+.mx-rev .n{color:var(--muted)}
+.mx-acts .btn{white-space:normal;text-align:center}
+.mx-intro .mx-acts{margin-top:12px}
+@media (max-width:600px){.mx-acts .btn{flex:1 1 100%}}

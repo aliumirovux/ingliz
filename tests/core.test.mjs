@@ -355,3 +355,16 @@ test("js/state.js merge(): an AI check never brings an older essay back", () => 
   const recheck = fixState({ mock: { essay: "old", eUp: 5, ai: ai(90, "old") } });
   for (const m of [merge(checked, recheck).mock, merge(recheck, checked).mock]) assert.equal(m.ai.t, 90);
 });
+
+test("js/mock.js: built-in drill sentences have one blank and pass their own checker", () => {
+  const win = {};
+  new Function("window", fs.readFileSync(path.join(ROOT, "js/mock.js"), "utf8"))(win);
+  const { BANK, correct } = win.MOCK._test;
+  for (const [tp, list] of Object.entries(BANK)) {
+    assert.ok(list.length >= 5, `${tp}: at least 5 sentences`);
+    for (const [q, a] of list) {
+      assert.equal((q.match(/___/g) || []).length, 1, `${tp}: ${q}`);
+      for (const x of a) assert.ok(correct({ t: "gap", a }, x), `${tp}: ${q} <- ${x}`);
+    }
+  }
+});

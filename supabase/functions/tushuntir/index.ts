@@ -5,7 +5,7 @@ import { AI_EFFORT, AI_MODEL, clip, cors, CYR, enText, json, uzText, whoUser } f
 
 const LIMIT = 120;
 
-const SMART = ["chat", "xato", "fix", "check", "davra", "insho"];
+const SMART = ["chat", "xato", "fix", "check", "davra", "insho", "mashq5"];
 const pick = (mode: unknown) => {
   const m = String(mode || "fix");
   return { model: AI_MODEL, effort: AI_EFFORT, max: SMART.includes(m) ? 24000 : 16000 };
@@ -116,8 +116,27 @@ function inshoPrompt(b: Record<string, unknown>) {
     `JSON: {"izoh": "...", "talablar": {"joylar": true|false, "odamlar": true|false, "qiziq": true|false}, "qadamlar": [{"xato": "...", "togri": "...", "nega": "..."}], "tuzatilgan": "..."}`;
 }
 
+// Mock Exam: one mistake → 5 new gap sentences on the same rule, each with different words, for the student to type.
+function mashq5Prompt(b: Record<string, unknown>) {
+  const avoid = (Array.isArray(b.avoid) ? b.avoid : []).map((x) => clip(x, 120)).filter(Boolean).slice(0, 20);
+  return `Mock Exam (A1). O'quvchi imtihonda shu savolda xato qildi.\n` +
+    `Mavzu: ${clip(b.topic, 80)}\nQoida: ${clip(b.rule, 400)}\n` +
+    `Savol: ${clip(b.q, 240)}\nUning javobi: ${clip(b.wrong, 120) || "(javob bermagan)"}\nTo'g'ri javob: ${clip(b.answer, 240)}\n\n` +
+    `Shu qoidani mustahkamlash uchun 5 ta YANGI gap tuz. Talablar:\n` +
+    `- Har gapda aynan bitta bo'sh joy «___» bo'lsin; o'quvchi faqat bo'sh joyni yozadi. Kerak bo'lsa fe'lni qavsda ber: «She ___ (buy) a bag yesterday.»\n` +
+    `- Agar mavzu gapni to'liq o'zgartirish bo'lsa (masalan, o'tgan zamonga o'tkazish), gapni yoz, oxiriga « → ___» qo'y; javob — to'liq gap.\n` +
+    `- 5 ta gapning har birida BOSHQA odamlar, joylar, narsalar va fe'llar bo'lsin; savoldagi so'zlarni takrorlama. Agar xato bitta so'zda bo'lsa (masalan, lift, awful), shu so'zni 5 xil vaziyatda ishlat.\n` +
+    `- Hammasi shu xato bilan aynan bir qoidani tekshirsin, A1 darajasida, oddiy va kundalik bo'lsin. Ish, dizayn yoki ofis haqida gap tuzma.\n` +
+    (avoid.length ? `- Bu gaplarni takrorlama:\n${avoid.map((x) => "  " + x).join("\n")}\n` : "") +
+    `- a — qabul qilinadigan javoblar ro'yxati: qisqargan va to'liq shakli ham (didn't / did not, I'd like / I would like).\n` +
+    `- uz — gapning o'zbekcha tarjimasi (lotin harfida).\n` +
+    `izoh — 1–2 gap: bu xato nega bo'ldi va qanday eslab qolish mumkin.\n` +
+    `JSON: {"izoh": "...", "gaplar": [{"q": "... ___ ...", "a": ["..."], "uz": "..."}]}`;
+}
+
 function prompt(b: Record<string, unknown>) {
   if (b.mode === "chat") return chatPrompt(b);
+  if (b.mode === "mashq5") return mashq5Prompt(b);
   if (b.mode === "insho") return inshoPrompt(b);
   if (b.mode === "bolak") return bolakPrompt(b);
   if (b.mode === "xato") return xatoPrompt(b);
@@ -202,7 +221,7 @@ Deno.serve(async (req) => {
   let out: Record<string, unknown>;
   try { out = JSON.parse(m ? m[0] : text); } catch { out = { izoh: text.trim().slice(0, 600) }; }
   if (bolak) return Array.isArray(out.bolaklar) ? json({ bolaklar: out.bolaklar, left: LIMIT - used }, 200, origin) : json({ error: "empty" }, 502, origin);
-  if (!String(out.izoh || "").trim() && !(chat && String(out.en || "").trim())) { console.error("empty", data.stop_reason, JSON.stringify(data.content).slice(0, 500)); return json({ error: "empty" }, 502, origin); }
+  if (!String(out.izoh || "").trim() && !(chat && String(out.en || "").trim()) && b.mode !== "mashq5") { console.error("empty", data.stop_reason, JSON.stringify(data.content).slice(0, 500)); return json({ error: "empty" }, 502, origin); }
 
   const cyr = CYR;
   const mis = out.misol as Record<string, unknown> | undefined;
@@ -224,6 +243,17 @@ Deno.serve(async (req) => {
     // One line per call for the trial review: how long it took and what came back. No sentences, nothing personal.
     console.log("davra", JSON.stringify({ ms: Date.now() - t0, togri, savol: !!savol, juft: !!juft, fallback }));
     return json({ togri, izoh: clip(out.izoh, 400), juft, savol, left: LIMIT - used }, 200, origin);
+  }
+  if (b.mode === "mashq5") {
+    // Only sentences the page can check: one blank, English, at least one answer; fewer than 3 is an error, not a short set.
+    const plain = (v: unknown, n: number) => enText(String(v ?? "").replace(/[«»“”"]/g, ""), n);
+    const gaplar = (Array.isArray(out.gaplar) ? out.gaplar : []).map((g: Record<string, unknown>) => {
+      const q = plain(g && g.q, 240);
+      const a = (Array.isArray(g && g.a) ? g.a as unknown[] : []).map((x) => plain(x, 160)).filter(Boolean).slice(0, 4);
+      return q && (q.match(/___/g) || []).length === 1 && a.length ? { q, a, uz: uzText(g.uz, 240) } : null;
+    }).filter(Boolean).slice(0, 5);
+    if (gaplar.length < 3) { console.error("mashq5: bad reply", data.stop_reason, text.length); return json({ error: "empty" }, 502, origin); }
+    return json({ izoh: clip(out.izoh, 400), gaplar, left: LIMIT - used }, 200, origin);
   }
   const rawSteps = Array.isArray(out.qadamlar) ? out.qadamlar.length : -1;
   if (Array.isArray(out.qadamlar)) out.qadamlar = (out.qadamlar as Record<string, unknown>[]).filter((x) => x && !cyr.test(String(x.nega || "")) && (clip(x.togri, 200) || clip(x.nega, 400))).slice(0, 6);

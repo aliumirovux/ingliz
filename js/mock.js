@@ -209,6 +209,7 @@ function page() {
   if (r.step === "secdone") return secDone();
   if (r.step === "write") return writing();
   if (r.step === "result") return result();
+  if (r.step === "drill") return drill();
   return C.go("mock");
 }
 const secItems = s => ITEMS.filter(x => TOP[x.tp].s === s.k);
@@ -310,10 +311,136 @@ function finishSec() {
   window.scrollTo(0, 0);
 }
 function secDone() {
+  stopTick();
   const r = RUN, x = r.all[r.all.length - 1], nx = SECS[r.si + 1];
-  C.app.innerHTML = `${C.nav("#mock", "Mock Exam", x.s.n)}<section class="hero mx-intro"><span class="mx-k">${x.s.n} tugadi</span><p class="mx-score">${fmt(x.sc)}<small> / ${x.s.max}</small></p><p class="muted">Keyingisi: ${nx.n}, ${nx.min} daqiqa.</p><button class="btn" type="button" id="mxnx">Davom etish</button></section>`;
+  const wrong = x.rows.filter(y => !y.ok), dr = wrong.filter(y => canDrill(y.it));
+  const fresh = dr.length && !x.drilled;
+  C.app.innerHTML = `${C.nav("#mock", "Mock Exam", x.s.n)}<div class="stack">
+    <section class="hero mx-intro"><span class="mx-k">${x.s.n} tugadi</span><p class="mx-score">${fmt(x.sc)}<small> / ${x.s.max}</small></p>
+      <p class="muted">${wrong.length ? `${wrong.length} ta xato. ${x.drilled ? "Xatolar mustahkamlandi." : "Keyingi bo'limdan oldin ularni mustahkamlab oling: har xatoga boshqa so'zlar bilan 5 ta yangi gap."}` : "Xato yo'q."} Keyingisi: ${nx.n}, ${nx.min} daqiqa.</p>
+      <div class="mx-acts">${fresh ? `<button class="btn" type="button" id="mxdr">Xatolarni mustahkamlash · ${dr.length} ta</button>` : ""}<button class="btn${fresh ? " ghost" : ""}" type="button" id="mxnx">${fresh ? "Keyingi bo'limga o'tish" : "Davom etish"}</button></div>
+    </section>
+    ${mistakes(wrong)}
+  </div>`;
+  const b = document.getElementById("mxdr"); if (b) b.onclick = () => startDrill(wrong, "secdone");
   document.getElementById("mxnx").onclick = () => { r.si++; r.step = "intro"; intro(); window.scrollTo(0, 0); };
 }
+
+/* ---------- mistakes: grouped list and the 5-sentence drill ---------- */
+const canDrill = it => it.tp !== "read";
+const qText = it => it.t === "ord" ? it.w.join(" / ") : it.q;
+// Mistakes grouped by topic: the rule once, then each question with the answer given and the right one.
+function mistakes(rows) {
+  const esc = C.esc, wrong = rows.filter(x => !x.ok);
+  if (!wrong.length) return "";
+  const tps = [...new Set(wrong.map(x => x.it.tp))];
+  return `<section class="sec"><div class="sec-h"><h2>Xatolaringiz</h2><span class="n">${wrong.length} ta</span></div>
+    ${tps.map(tp => { const g = wrong.filter(x => x.it.tp === tp); return `<div class="card mx-mist"><div class="mx-mh"><b>${esc(TOP[tp].n)}</b><span>${g.length} ta</span></div><p class="mx-rule">${esc(TOP[tp].rule)}</p>${g.map(x => `<div class="r"><span lang="en">${esc(qText(x.it).replace(/___/g, "…"))}</span><span><s lang="en">${esc(x.a || "javob yo'q")}</s> → <b class="c" lang="en">${esc(disp(x.it))}</b></span>${x.it.note ? `<span class="n">${esc(x.it.note)}</span>` : ""}</div>`).join("")}</div>`; }).join("")}
+  </section>`;
+}
+// Built-in sentences, used when the AI is off or fails: [sentence with one ___, accepted answers, Uzbek].
+const BANK = {
+  there: [["___ a cat under the table.", ["there is", "theres"], "Stol tagida mushuk bor."], ["___ three apples in the bag.", ["there are"], "Sumkada uchta olma bor."], ["A: Is there a pharmacy near here? B: Yes, ___.", ["there is"], "Ha, bor."], ["A: Are there any trains today? B: No, ___.", ["there arent", "there are not"], "Yo'q, yo'q."], ["___ any milk in the fridge?", ["is there"], "Muzlatgichda sut bormi?"], ["___ many people at the bus stop.", ["there are"], "Bekatda odam ko'p."], ["___ any chairs in the room. (yo'q)", ["there arent", "there are not"], "Xonada stul yo'q."]],
+  can: [["My little brother ___ read. (✗)", ["cant", "cannot", "can not"], "Ukam o'qiy olmaydi."], ["___ you ride a bike?", ["can"], "Velosiped hayday olasanmi?"], ["Birds ___ fly. (✓)", ["can"], "Qushlar ucha oladi."], ["I ___ play the piano. (✗)", ["cant", "cannot", "can not"], "Men pianino chala olmayman."], ["A: Can your sister cook? B: Yes, she ___.", ["can"], "Ha, qila oladi."], ["We ___ Uzbek and Russian. (speak ✓)", ["can speak"], "Biz o'zbek va rus tilida gapira olamiz."]],
+  like: [["She loves ___ (dance).", ["dancing"], "U raqs tushishni yaxshi ko'radi."], ["My father doesn't like ___ (watch) TV.", ["watching"], "Otam televizor ko'rishni yoqtirmaydi."], ["Do you like ___ (play) chess?", ["playing"], "Shaxmat o'ynashni yoqtirasanmi?"], ["They love ___ (swim) in the sea.", ["swimming"], "Ular dengizda suzishni yaxshi ko'radi."], ["I like listening ___ music.", ["to"], "Men musiqa tinglashni yoqtiraman."], ["We don't like ___ (get) up early.", ["getting"], "Biz erta turishni yoqtirmaymiz."]],
+  past: [["Last night we ___ (cook) plov.", ["cooked"], "Kecha kechqurun palov pishirdik."], ["___ (he / be) at the park yesterday?", ["was he"], "U kecha parkda edimi?"], ["My friends ___ (not be) at the party.", ["werent", "were not"], "Do'stlarim ziyofatda yo'q edi."], ["She ___ (go) to the market on Monday.", ["went"], "U dushanba kuni bozorga bordi."], ["I ___ (not watch) the film.", ["didnt watch", "did not watch"], "Men filmni ko'rmadim."], ["They ___ (be) tired after the trip.", ["were"], "Ular sayohatdan keyin charchagan edi."], ["___ (you / be) at home last weekend?", ["were you"], "O'tgan dam olish kuni uyda edingmi?"]],
+  pastv: [["Yesterday I ___ (see) a big dog in the street.", ["saw"], "Kecha ko'chada katta it ko'rdim."], ["We ___ (buy) new shoes last week.", ["bought"], "O'tgan hafta yangi oyoq kiyim oldik."], ["He ___ (take) many photos in Samarkand.", ["took"], "U Samarqandda ko'p surat oldi."], ["My sister ___ (meet) her friend at the cafe.", ["met"], "Opam do'sti bilan kafeda uchrashdi."], ["They ___ (go) to the mountains in summer.", ["went"], "Ular yozda tog'ga borishdi."], ["I ___ (eat) an apple for breakfast.", ["ate"], "Nonushtaga olma yedim."]],
+  rewrite: [["I drink tea every morning. → ___", ["i drank tea every morning"], "Har tongda choy ichdim."], ["She doesn't like coffee. → ___", ["she didnt like coffee", "she did not like coffee"], "U qahvani yoqtirmasdi."], ["Do they play football? → ___", ["did they play football"], "Ular futbol o'ynashdimi?"], ["We live in a small house. → ___", ["we lived in a small house"], "Biz kichik uyda yashardik."], ["He goes to the gym on Mondays. → ___", ["he went to the gym on mondays"], "U dushanbada sport zaliga borardi."], ["My brother doesn't drive. → ___", ["my brother didnt drive", "my brother did not drive"], "Akam mashina haydamasdi."]],
+  would: [["___ a glass of juice, please.", ["id like", "i would like"], "Bir stakan sharbat istardim."], ["Would you like ___ (eat) some cake?", ["to eat"], "Tort yeyishni xohlaysizmi?"], ["___ you like some bread?", ["would"], "Non xohlaysizmi?"], ["She'd like ___ (visit) Bukhara.", ["to visit"], "U Buxoroga borishni xohlaydi."], ["A: Would you like some tea? B: No, thank ___.", ["you"], "Yo'q, rahmat."], ["Would you like ___ (come) to my house?", ["to come"], "Uyimga kelishni xohlaysizmi?"]],
+  going: [["I ___ going to call my mother tonight.", ["am", "m"], "Bugun kechqurun onamga qo'ng'iroq qilaman."], ["She ___ going to buy a new bag.", ["is", "s"], "U yangi sumka sotib olmoqchi."], ["They aren't going ___ (play) football tomorrow.", ["to play"], "Ular ertaga futbol o'ynamaydi."], ["___ you going to visit Tashkent?", ["are"], "Toshkentga bormoqchimisan?"], ["We're going ___ (watch) a film tonight.", ["to watch"], "Bugun kechqurun film ko'ramiz."], ["A: Is he going to cook? B: Yes, he ___.", ["is"], "Ha, pishiradi."]],
+  hotel: [["Take the ___ to the fifth floor. (ko'targich)", ["lift"], "Beshinchi qavatga liftda chiqing."], ["Put your passport in the ___. (seyf)", ["safe"], "Pasportingizni seyfga qo'ying."], ["It's very hot. Please turn on the ___. (konditsioner)", ["air conditioning"], "Juda issiq, konditsionerni yoqing."], ["I need two clean ___, please. (sochiqlar)", ["towels"], "Ikkita toza sochiq kerak."], ["You can leave your car in the ___. (avtoturargoh)", ["car park"], "Mashinani avtoturargohda qoldirishingiz mumkin."], ["We had dinner in the hotel ___. (restoran)", ["restaurant"], "Mehmonxona restoranida kechki ovqat qildik."], ["I go to the ___ every morning. (sport zali)", ["gym"], "Har tongda sport zaliga boraman."], ["Is there free ___ in the room? (internet)", ["wi fi", "wifi"], "Xonada bepul internet bormi?"], ["I'd like a room with a shower and a ___. (vanna)", ["bath"], "Dush va vannali xona istardim."]],
+  verbs: [["My brother ___ (play) football every Sunday.", ["plays"], "Akam har yakshanba futbol o'ynaydi."], ["She ___ (watch) TV in the evening.", ["watches"], "U kechqurun televizor ko'radi."], ["Does he ___ (read) books?", ["read"], "U kitob o'qiydimi?"], ["My father doesn't ___ (work) on Fridays.", ["work"], "Otam juma kunlari ishlamaydi."], ["Aziza ___ (cook) lunch for her family.", ["cooks"], "Aziza oilasiga tushlik pishiradi."], ["He ___ (go) to the market on Saturdays.", ["goes"], "U shanba kunlari bozorga boradi."], ["My mother ___ (listen) to the radio in the car.", ["listens"], "Onam mashinada radio tinglaydi."]],
+  born: [["I ___ in 1995. (tug'ilganman)", ["was born"], "Men 1995-yilda tug'ilganman."], ["Where ___ you born?", ["were"], "Qayerda tug'ilgansiz?"], ["My sister ___ in May. (tug'ilgan)", ["was born"], "Singlim may oyida tug'ilgan."], ["Navoi ___ in 1441 and died in 1501.", ["was born"], "Navoiy 1441-yilda tug'ilgan va 1501-yilda vafot etgan."], ["Mozart ___ in 1791, when he was 35.", ["died"], "Motsart 1791-yilda, 35 yoshida vafot etgan."], ["The old king ___ in his sleep. (vafot etdi)", ["died"], "Keksa qirol uyquda vafot etdi."]],
+  mean: [["The weather is ___ today. Take an umbrella. (yomg'irli)", ["showery", "rainy"], "Bugun havo yomg'irli. Soyabon oling."], ["The film was ___. I didn't like it at all. (juda yomon)", ["awful"], "Film juda yomon edi."], ["He is ___ because he lost his phone. (juda xafa)", ["miserable"], "U telefonini yo'qotgani uchun juda xafa."], ["I can't eat and talk ___. (bir vaqtda)", ["at once"], "Bir vaqtda ham yeb, ham gapira olmayman."], ["Swimming is good for your ___ health. (tanaga oid)", ["physical"], "Suzish jismoniy sog'liq uchun foydali."], ["This soup is ___! (juda yomon)", ["awful"], "Bu sho'rva juda yomon!"]]
+};
+function startDrill(rows, back) {
+  const r = RUN;
+  r.drill = { list: rows.filter(x => !x.ok && canDrill(x.it)), k: 0, sets: [], back, avoid: [], usedBank: {}, ans: "", checked: false };
+  r.step = "drill"; want(0); want(1); drill(); window.scrollTo(0, 0);
+}
+// Five sentences for mistake k: from the AI when it is on, otherwise (or on failure) from BANK, never repeating within the run.
+function bankSet(it) {
+  const d = RUN.drill, all = BANK[it.tp] || [], used = d.usedBank[it.tp] || (d.usedBank[it.tp] = []);
+  let free = all.filter((_, i) => !used.includes(i)).map(x => all.indexOf(x));
+  if (free.length < 5) { used.length = 0; free = all.map((_, i) => i); }
+  const pick = C.shuffle(free).slice(0, 5); used.push(...pick);
+  return pick.map(i => ({ q: all[i][0], a: all[i][1], uz: all[i][2] }));
+}
+function want(k, again) {
+  const d = RUN.drill, row = d.list[k];
+  if (!row || (d.sets[k] && !again)) return;
+  const set = d.sets[k] = { st: "load", items: [], izoh: "", j: 0, got: [], round: again ? (d.sets[k] ? d.sets[k].round + 1 : 1) : 0 };
+  const done = () => { if (RUN && RUN.drill === d && RUN.step === "drill" && d.k === k && location.hash === "#mock-run") drill(); };
+  const fallback = () => { set.items = bankSet(row.it); set.src = "bank"; set.st = "ok"; done(); };
+  if (!C.aiOn()) return fallback();
+  const it = row.it, t = TOP[it.tp];
+  C.aiAsk({ mode: "mashq5", topic: t.n, rule: t.rule, q: qText(it), wrong: row.a || "", answer: disp(it), avoid: d.avoid.slice(-20) })
+    .then(x => {
+      const g = x && Array.isArray(x.gaplar) ? x.gaplar.filter(y => y && typeof y.q === "string" && Array.isArray(y.a) && y.a.length) : [];
+      if (g.length < 3) throw { code: "empty" };
+      set.items = g.slice(0, 5); set.izoh = x.izoh || ""; set.src = "ai"; set.st = "ok"; d.avoid.push(...set.items.map(y => y.q)); done();
+    })
+    .catch(fallback);
+}
+function drill() {
+  stopTick();
+  const r = RUN, d = r.drill, esc = C.esc;
+  if (!d) return C.go("mock");
+  const n = d.list.length;
+  const back = () => { r.step = d.back; r.drill = null; (d.back === "secdone" ? secDone : result)(); window.scrollTo(0, 0); };
+  const nav = C.nav("#mock", "Mock Exam", "Mustahkamlash");
+  // All mistakes done: per-mistake scores and the way back.
+  if (d.k >= n) {
+    const rows = d.list.map((x, i) => { const st = d.sets[i], ok = st ? st.got.filter(Boolean).filter(g => g.ok).length : 0, of = st ? st.items.length : 0; return `<div class="r"><span lang="en">${esc(qText(x.it).replace(/___/g, "…"))}</span><span class="${ok >= of - 1 ? "c" : "n"}">${ok} / ${of} to'g'ri · ${esc(TOP[x.it.tp].n)}</span></div>`; }).join("");
+    if (d.back === "secdone") r.all[r.all.length - 1].drilled = true;
+    else if (r.res) r.res.drilled = true;
+    C.app.innerHTML = `${nav}<div class="stack"><section class="hero mx-intro"><span class="mx-k">Mustahkamlash tugadi</span><h2>${n} ta xato · ${d.sets.reduce((a, s) => a + (s ? s.got.filter(g => g && g.ok).length : 0), 0)} ta to'g'ri gap</h2><button class="btn" type="button" id="mxback">${d.back === "secdone" ? "Keyingi bo'limga o'tish" : "Natijaga qaytish"}</button></section><div class="card mx-rev">${rows}</div></div>`;
+    document.getElementById("mxback").onclick = () => { if (d.back === "secdone") { r.drill = null; r.si++; r.step = "intro"; intro(); window.scrollTo(0, 0); } else back(); };
+    return;
+  }
+  const row = d.list[d.k], it = row.it, t = TOP[it.tp], set = d.sets[d.k];
+  const head = `<div class="mx-qh"><span>Xato ${d.k + 1} / ${n}</span><span class="mx-dots" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => { const g = set && set.got[i]; return `<i class="${g ? (g.ok ? "ok" : "no") : set && set.j === i && set.st === "ok" ? "on" : ""}"></i>`; }).join("")}</span></div>
+    <section class="card mx-mist mx-src"><div class="mx-mh"><b>${esc(t.n)}</b><span>imtihondagi xato</span></div><p lang="en" class="mx-oq">${esc(qText(it).replace(/___/g, "…"))}</p><p><s lang="en">${esc(row.a || "javob yo'q")}</s> → <b class="c" lang="en">${esc(disp(it))}</b></p><p class="mx-rule">${esc(set && set.izoh ? set.izoh : t.rule)}</p></section>`;
+  if (!set || set.st === "load") {
+    C.app.innerHTML = `${nav}<div class="mx-q">${head}<section class="card" aria-busy="true"><p class="muted">Boshqa so'zlar bilan 5 ta yangi gap tayyorlanmoqda…</p><div class="sk"></div><div class="sk" style="width:72%"></div><div class="sk" style="width:84%"></div></section></div>`;
+    bindBack(back); return;
+  }
+  // This mistake's sentences are done: score, «5 more» when 2+ were wrong, next.
+  if (set.j >= set.items.length) {
+    const ok = set.got.filter(g => g && g.ok).length, weak = ok < set.items.length - 1, last = d.k === n - 1;
+    C.app.innerHTML = `${nav}<div class="mx-q">${head}<section class="hero mx-intro"><span class="mx-k">${weak ? "Yana mashq kerak" : "Mustahkamlandi"}</span><p class="mx-score">${ok}<small> / ${set.items.length}</small></p><p class="muted">${weak ? "Shu qoidada yana 5 ta yangi gap yozib ko'ring." : "Bu qoida endi o'rganildi."}</p><div class="mx-acts">${weak ? `<button class="btn" type="button" id="mxmore">Yana 5 ta gap</button>` : ""}<button class="btn${weak ? " ghost" : ""}" type="button" id="mxnext">${last ? "Tugatish" : "Keyingi xato"}</button></div></section></div>`;
+    const mo = document.getElementById("mxmore"); if (mo) mo.onclick = () => { want(d.k, true); drill(); };
+    document.getElementById("mxnext").onclick = () => { d.k++; want(d.k + 1); drill(); window.scrollTo(0, 0); };
+    bindBack(back); return;
+  }
+  const g = set.items[set.j];
+  const q = esc(g.q).replace(/___/g, '<span class="mx-gap">&nbsp;</span>');
+  C.app.innerHTML = `${nav}<div class="mx-q">${head}
+    <p class="mx-ctx">${set.j + 1}-gap / ${set.items.length}${set.src === "bank" ? " · tayyor gaplardan" : ""}</p>
+    <p class="mx-qt" lang="en">${q}</p>${g.uz ? `<p class="mx-uz">${esc(g.uz)}</p>` : ""}
+    <label class="label" for="mxdin">${/→\s*___\s*$/.test(g.q) ? "Gapni to'liq yozing" : "Bo'sh joyga yozing"}</label>
+    <input class="mx-in" id="mxdin" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <div class="mx-fb" aria-live="polite"></div>
+    <div class="mx-acts"><button type="button" class="btn" id="mxdchk">Tekshirish</button></div></div>`;
+  bindBack(back);
+  const inp = document.getElementById("mxdin"), chk = document.getElementById("mxdchk");
+  let checked = false;
+  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); chk.click(); } };
+  chk.onclick = () => {
+    if (!checked) {
+      const a = inp.value.trim(); if (!a) { C.toast("Avval javob yozing", null, null, { type: "info" }); inp.focus(); return; }
+      checked = true; inp.readOnly = true;
+      const ok = correct({ t: "gap", a: g.a }, a);
+      set.got[set.j] = { a, ok };
+      C.app.querySelector(".mx-fb").innerHTML = `<div class="mx-f ${ok ? "ok" : "no"}"><b>${ok ? "To'g'ri" : "Xato"}</b>${ok ? "" : `<span>To'g'risi: <b lang="en">${esc(g.a[0])}</b></span><span class="w">${esc(t.rule)}</span>`}</div>`;
+      const dot = C.app.querySelectorAll(".mx-dots i")[set.j]; if (dot) dot.className = ok ? "ok" : "no";
+      chk.textContent = set.j === set.items.length - 1 ? "Natija" : "Keyingi gap"; chk.focus();
+    } else { set.j++; drill(); const ni = document.getElementById("mxdin"); if (ni) ni.focus(); }
+  };
+  inp.focus();
+}
+// The nav arrow leaves the drill back to where it started (section result or final result), not out of the exam.
+function bindBack(back) { const b = C.app.querySelector(".nb-back"); if (b) b.onclick = e => { e.preventDefault(); back(); }; }
 
 /* ---------- writing ---------- */
 const TAL = [["joylar", "Shahringizdagi joylar"], ["odamlar", "Odamlar va do'stlar"], ["qiziq", "Qiziq joylar"]];
@@ -390,7 +517,7 @@ function writing() {
 /* ---------- result ---------- */
 function result() {
   stopTick();
-  const r = RUN, res = r.res, esc = C.esc, rows = res.rows, ok = rows.filter(x => x.ok).length, wrong = rows.filter(x => !x.ok);
+  const r = RUN, res = r.res, esc = C.esc, rows = res.rows, ok = rows.filter(x => x.ok).length, wrong = rows.filter(x => !x.ok), dr = wrong.filter(x => canDrill(x.it));
   const tot = res.secs ? res.secs.reduce((a, x) => a + x.sc, 0) : 0, maxAll = res.secs ? res.secs.reduce((a, x) => a + x.s.max, 0) : 0;
   const head = res.practice
     ? `<span class="mx-k">Xatolar ustida ishlash</span><p class="mx-score">${ok}<small> / ${rows.length}</small></p><p class="muted">${wrong.length ? "Hali xato bo'lganlarini yana ishlash mumkin." : "Hammasi to'g'ri."}</p>`
@@ -399,17 +526,18 @@ function result() {
     <section class="hero mx-intro">${head}
       ${!res.practice && res.secs.length > 1 ? res.secs.map(x => `<div class="mx-bar"><div class="l"><span>${x.s.n}</span><b>${fmt(x.sc)} / ${x.s.max}</b></div><div class="mx-m"><i style="width:${x.sc / x.s.max * 100}%"></i></div></div>`).join("") : ""}
     </section>
-    <div class="mx-acts">${wrong.length ? `<button type="button" class="btn" id="mxredo">Xatolarni ishlash · ${wrong.length}</button>` : ""}${res.essay != null && C.aiOn() ? `<button type="button" class="btn ghost" id="mxessai">Inshoni AI bilan tekshirish</button>` : ""}<a class="btn ghost" href="#mock">Mock Exam</a></div>
-    <section class="sec"><div class="sec-h"><h2>Javoblaringiz</h2><span class="n">${wrong.length} ta xato</span></div><div class="card mx-rev">${rows.map(x => `<div class="r"><span lang="en">${esc(x.it.q ? x.it.q.replace(/___/g, "…") : x.it.w.join(" / "))}</span>${x.ok ? `<span class="c" lang="en">✓ ${esc(disp(x.it))}</span>` : `<span><s lang="en">${esc(x.a || "javob yo'q")}</s> → <span class="c" lang="en">${esc(disp(x.it))}</span></span>`}</div>`).join("")}</div></section>
+    <div class="mx-acts">${dr.length && !res.drilled ? `<button type="button" class="btn" id="mxredo">Xatolarni mustahkamlash · ${dr.length} ta</button>` : ""}${res.essay != null && C.aiOn() ? `<button type="button" class="btn ghost" id="mxessai">Inshoni AI bilan tekshirish</button>` : ""}<a class="btn ghost" href="#mock">Mock Exam</a></div>
+    ${res.practice ? "" : mistakes(rows)}
+    <details class="mx-pass mx-all"${wrong.length ? "" : " open"}><summary>Barcha javoblar · ${rows.length} ta</summary><div class="mx-rev">${rows.map(x => `<div class="r"><span lang="en">${esc(x.it.q ? x.it.q.replace(/___/g, "…") : x.it.w.join(" / "))}</span>${x.ok ? `<span class="c" lang="en">✓ ${esc(disp(x.it))}</span>` : `<span><s lang="en">${esc(x.a || "javob yo'q")}</s> → <span class="c" lang="en">${esc(disp(x.it))}</span></span>`}</div>`).join("")}</div></details>
   </div>`;
   const ea = document.getElementById("mxessai"); if (ea) ea.onclick = () => { start(3, false); };
   const rd = document.getElementById("mxredo");
-  if (rd) rd.onclick = () => { r.items = wrong.map(x => x.it); r.i = 0; r.ans = {}; r.mem = {}; r.mode = "practice"; r.step = "quiz"; quiz(); window.scrollTo(0, 0); };
+  if (rd) rd.onclick = () => startDrill(wrong, "result");
 }
 
 window.MOCK = {
   init(ctx) { C = ctx; },
   card, bindCard, cover, page, stop: stopTick,
-  _test: { ITEMS, SECS, correct, nrm }
+  _test: { ITEMS, SECS, correct, nrm, BANK }
 };
 })();

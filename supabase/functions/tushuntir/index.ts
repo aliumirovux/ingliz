@@ -11,7 +11,10 @@ const pick = (mode: unknown) => {
   return { model: AI_MODEL, effort: AI_EFFORT, max: SMART.includes(m) ? 24000 : 16000 };
 };
 
-const ALLOW = (Deno.env.get("ALLOW_EMAILS") || "aliumirov.me@gmail.com")
+// Who may use the AI: the owner by Supabase user id (as dars, suhbat and sahna do), plus anyone in the optional
+// ALLOW_EMAILS secret. No address is kept in the code.
+const OWNER = Deno.env.get("OWNER_ID") || "6cc7d3c7-d237-486e-94f8-3f951a0437c2";
+const ALLOW = (Deno.env.get("ALLOW_EMAILS") || "")
   .split(",")
   .map((s) => s.trim().toLowerCase())
   .filter(Boolean);
@@ -181,7 +184,7 @@ Deno.serve(async (req) => {
 
   const user = await whoUser(req);
   if (!user || !user.email) return json({ error: "auth" }, 401, origin);
-  if (!ALLOW.includes(user.email)) return json({ error: "not_allowed" }, 403, origin);
+  if (user.id !== OWNER && !ALLOW.includes(user.email)) return json({ error: "not_allowed" }, 403, origin);
 
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return json({ error: "no_key" }, 503, origin);

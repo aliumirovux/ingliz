@@ -110,9 +110,13 @@ WORDS.forEach(w => { const m = MYEX[w.id]; if (m) { w.pe = m[0]; w.pt = m[1]; } 
 
 const SB = { url: "https://rqeirdempadfwirefyit.supabase.co", key: "sb_publishable_DoI9Fdst0Ld_Wj04Q1w-zA_aPdnnoD1" };
 const AUTHKEY = "ingliz-auth", SYNCKEY = "ingliz-sync";
+/* Owner-only features (AI, class analysis) are opened by Supabase user id — no email address is kept in the code.
+   The server checks again on every AI call (tushuntir: ALLOW_EMAILS secret). */
+const OWNER_UIDS = ["6cc7d3c7-d237-486e-94f8-3f951a0437c2"];
 const cloud = { ref: null, kind: "", status: "local", timer: null, busy: false, dirty: false, again: false, at: 0, retry: 0, rt: null };
 let AUTH = null; try { AUTH = JSON.parse(localStorage.getItem(AUTHKEY) || "null"); } catch (e) {}
 if (AUTH && (!AUTH.rt || !AUTH.uid)) AUTH = null;
+const isOwner = () => !!AUTH && OWNER_UIDS.includes(AUTH.uid);
 const authSave = a => { AUTH = a; try { a ? localStorage.setItem(AUTHKEY, JSON.stringify(a)) : localStorage.removeItem(AUTHKEY); if (a) localStorage.setItem("ingliz-welcome", "in"); } catch (e) {} };
 
 const jwtPl = t => { try { return JSON.parse(decodeURIComponent(escape(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))))) || {}; } catch (e) { return {}; } };
@@ -3264,7 +3268,7 @@ if (window.MOCK) {
   route(/^mock-run$/, () => MOCK.page());
 }
 
-const APP_V = "202612011904";
+const APP_V = "202612020144";
 let updAt = 0, updShown = false;
 function checkUpdate() {
   if (!/^(www\.)?easywords\.uz$|github\.io$/.test(location.hostname) || updShown || Date.now() - updAt < 6e5) return; updAt = Date.now();
@@ -7709,7 +7713,7 @@ const aiLeave = e => { if (!e.relatedTarget) aiHint(false); };
 const aiDrop = e => { aiHint(false); if (!aiHasF(e)) return; e.preventDefault(); aiAttach(aiImgOf(e.dataTransfer) || e.dataTransfer.files[0]); };
 const AI_EV = [["paste", aiPaste], ["dragover", aiOver], ["dragleave", aiLeave], ["drop", aiDrop]];
 const aicSave = () => { AIC.m = AIC.m.slice(-AIC_MAX); try { localStorage.setItem(AIC_KEY, JSON.stringify(AIC)); } catch (e) { try { localStorage.setItem(AIC_KEY, JSON.stringify(AIC, (k, v) => k === "p" ? undefined : v)); } catch (e2) {} } };
-const aiOn = () => !!AUTH && cloud.kind !== "claude" && AI_ALLOW.includes(String(AUTH.email || "").toLowerCase());
+const aiOn = () => !!AUTH && cloud.kind !== "claude" && isOwner();
 const aiHideRoute = h => /^(quiz|repetitor|dars-|yozish|rasm|lahza-|sahna|suhbat|gapmashq|tuzmashq|oyinmashq|fellarmashq|fellartez|ibmashq|tinglash-\d)/.test(h);
 const aiWide = () => matchMedia("(min-width:980px)").matches;
 let aiW = null, aiBusy = false, aiCtxOff = false, aiLastH = null;
@@ -7907,9 +7911,8 @@ async function aiSend(text, retry, att) {
 }
 addEventListener("resize", () => { if (aiW) document.body.classList.toggle("ai-open", aiWide()); });
 
-const AI_ALLOW = ["aliumirov.me@gmail.com"];
 function whyButton(host, ctx) {
-  if (cloud.kind === "claude" || !AUTH || !AI_ALLOW.includes(String(AUTH.email || "").toLowerCase())) return;
+  if (cloud.kind === "claude" || !AUTH || !isOwner()) return;
   const slot = document.createElement("div"); slot.className = "why-slot"; host.appendChild(slot);
   slot.innerHTML = `<button class="why" type="button">${ICON_WHY}<span>Nega xato?</span></button>`;
   const btn = slot.querySelector(".why");
@@ -8211,7 +8214,7 @@ function bindSync() {
     em.oninput = () => { if (SY.err) { SY.err = ""; $("#syerr").textContent = ""; } };
     f1.onsubmit = e => {
       e.preventDefault(); const v = em.value.trim().toLowerCase();
-      if (!emailOk(v)) { SY.err = "Email manzilini to'liq yozing, masalan: ali@gmail.com"; $("#syerr").textContent = SY.err; em.focus(); return; }
+      if (!emailOk(v)) { SY.err = "Email manzilini to'liq yozing, masalan: ism@gmail.com"; $("#syerr").textContent = SY.err; em.focus(); return; }
       SY.email = v; sySendCode();
     };
   }
@@ -8355,7 +8358,7 @@ const tlNorm = w => String(w).toLowerCase().replace(/[’‘]/g, "'").replace(/[
 const tlSame = (got, want) => { const a = tlNorm(got), b = tlNorm(want); return !!a && (a === b || (b.length >= 5 && tlLev(a, b) <= 1)); };
 const ICON_MIC = ICF("M16.75,8.8 C17.16,8.8 17.5,9.14 17.5,9.55 C17.5,14.14 13.97,17.92 9.5,18.31 L9.5,20.75 C9.5,21.16 9.16,21.5 8.75,21.5 C8.34,21.5 8,21.16 8,20.75 L8,18.31 C3.52,17.92 0,14.14 0,9.55 C0,9.14 0.34,8.8 0.75,8.8 C1.16,8.8 1.5,9.14 1.5,9.55 C1.5,13.57 4.75,16.84 8.75,16.84 C12.75,16.84 16,13.57 16,9.55 C16,9.14 16.34,8.8 16.75,8.8 Z M8.75,0 C11.4,0 13.56,2.17 13.56,4.83 L13.56,9.52 C13.56,12.18 11.4,14.35 8.75,14.35 C6.1,14.35 3.94,12.18 3.94,9.52 L3.94,4.83 C3.94,2.17 6.1,0 8.75,0 Z M8.75,1.5 C6.92,1.5 5.44,2.99 5.44,4.83 L5.44,9.52 C5.44,11.35 6.92,12.85 8.75,12.85 C10.58,12.85 12.06,11.35 12.06,9.52 L12.06,4.83 C12.06,2.99 10.58,1.5 8.75,1.5 Z", "3 1");
 function tlLesson(L) {
-  const N = L.s.length, ai = !!(AUTH && AI_ALLOW.includes((AUTH.email || "").toLowerCase()));
+  const N = L.s.length, ai = isOwner();
   const st0 = tlSt(L.n);
   let arr = (st0.r || "").padEnd(N, " ").slice(0, N).split("");
   let i = Math.min(st0.i || 0, N - 1), phase = "idle", playing = false, raf = 0, endAt = 0, onEnd = null, picked = null, uzOpen = false;

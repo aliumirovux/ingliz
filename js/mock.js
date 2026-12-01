@@ -1,6 +1,6 @@
 /* Mock Exam — Inter Nation Beginner sinovi (variant A · Sinov simulyatori).
    4 bo'lim: Grammar 20 daq, Vocabulary 20 daq, Reading 15 daq, Writing 15 daq.
-   Savollar Ali'ning mock exam varaqasidan olingan. app.js MOCK.init(ctx) orqali ulaydi. */
+   app.js MOCK.init(ctx) orqali ulaydi. */
 (function () {
 "use strict";
 const TOP = {
@@ -33,9 +33,9 @@ const ITEMS = [
   CH("there", "B: Yes, ___.", ["there are", "there is"], "there are"),
   CH("there", "And ___ a nice apartment near the city centre.", ["there is", "they are"], "there is"),
   CH("there", "A: Wonderful! ___ a supermarket near the apartment?", ["Is there", "Are there"], "Is there"),
-  CH("there", "B: Yes, ___. Look!", ["there is", "it is"], "there is", { ali: "it is" }),
+  CH("there", "B: Yes, ___. Look!", ["there is", "it is"], "there is"),
   CH("there", "___ two bedrooms.", ["There are", "There is"], "There are"),
-  CH("there", "But ___ any bathrooms upstairs.", ["there aren't", "they aren't"], "there aren't", { ali: "they aren't" }),
+  CH("there", "But ___ any bathrooms upstairs.", ["there aren't", "they aren't"], "there aren't"),
   GP("can", "Ali ___ a car.", ["can drive"], { ctx: "Jadval: Ali — Drive ✓" }),
   GP("can", "Madina and Lola ___.", ["can't swim", "cannot swim", "can not swim"], { ctx: "Jadval: Madina & Lola — Swim ✗" }),
   GP("can", "A: ___ you speak English? B: Yes, I can.", ["can"], { ctx: "Jadval: You — Speak English ✓" }),
@@ -48,7 +48,7 @@ const ITEMS = [
   OR("like", ["cooking", "Anna", "doesn't", "like"], ["anna doesnt like cooking"], "Anna doesn't like cooking."),
   GP("past", "My father ___ (watch) TV yesterday.", ["watched"]),
   GP("past", "We ___ (visit) our grandparents last Sunday.", ["visited"]),
-  GP("past", "___ (you / be) at school yesterday?", ["were you"], { show: "Were you", ali: "Were" }),
+  GP("past", "___ (you / be) at school yesterday?", ["were you"], { show: "Were you" }),
   GP("past", "She ___ (study) English last year.", ["studied"]),
   GP("past", "They ___ (be) very happy last weekend.", ["were"]),
   GP("past", "Tom ___ (buy) a new phone two days ago.", ["bought"]),
@@ -66,12 +66,12 @@ const ITEMS = [
   GP("rewrite", "A: Do you visit your grandparents every week? B: Yes, I do.", ["did you visit your grandparents every week yes i did", "a did you visit your grandparents every week b yes i did"], { full: 1, show: "A: Did you visit your grandparents every week? B: Yes, I did." }),
   GP("rewrite", "They have breakfast at eight o'clock.", ["they had breakfast at eight oclock", "they had breakfast at 8 oclock"], { full: 1, show: "They had breakfast at eight o'clock." }),
   GP("rewrite", "Aziz doesn't work on Sundays.", ["aziz didnt work on sundays", "aziz did not work on sundays"], { full: 1, show: "Aziz didn't work on Sundays." }),
-  OR("would", ["tea", "I'd", "a cup of", "like"], ["id like a cup of tea"], "I'd like a cup of tea.", { ali: "I'd like to tea a cup of" }),
+  OR("would", ["tea", "I'd", "a cup of", "like"], ["id like a cup of tea"], "I'd like a cup of tea."),
   OR("would", ["coffee", "Would", "like", "you", "some"], ["would you like some coffee"], "Would you like some coffee?"),
   OR("would", ["thank", "No,", "you"], ["no thank you"], "No, thank you."),
   OR("would", ["like", "some", "would", "She", "water"], ["she would like some water"], "She would like some water."),
-  OR("would", ["this", "Would", "try", "you", "like", "to", "sandwich"], ["would you like to try this sandwich"], "Would you like to try this sandwich?", { ali: "Would you like try this to sandwich" }),
-  CH("going", "I ___ to visit my uncle next week.", ["go", "'m going"], "'m going", { ali: "ikkilangansiz" }),
+  OR("would", ["this", "Would", "try", "you", "like", "to", "sandwich"], ["would you like to try this sandwich"], "Would you like to try this sandwich?"),
+  CH("going", "I ___ to visit my uncle next week.", ["go", "'m going"], "'m going"),
   CH("going", "He ___ going to play tennis.", ["isn't", "doesn't"], "isn't"),
   CH("going", "___ going to study tonight?", ["Are you", "You are"], "Are you"),
   CH("going", "We are going ___ to London.", ["travel", "to travel"], "to travel"),
@@ -87,7 +87,7 @@ const ITEMS = [
   CH("hotel", "Breakfast is served in the hotel ___.", HOTEL, "restaurant", { box: 1 }),
   CH("hotel", "There isn't a ___, but there is a sports centre nearby.", HOTEL, "gym", { box: 1 }),
   CH("hotel", "Guests can leave their cars in the ___.", HOTEL, "car park", { box: 1 }),
-  GP("verbs", "My mother usually ___ dinner at 6 p.m.", ["cooks"], { ctx: VBOX, ali: "cook" }),
+  GP("verbs", "My mother usually ___ dinner at 6 p.m.", ["cooks"], { ctx: VBOX }),
   GP("verbs", "I ___ online every weekend.", ["work"], { ctx: VBOX, note: "Har fe'l bir marta ishlatiladi: shop 4-gapga, play 10-gapga kerak, bu yerga work qoladi." }),
   GP("verbs", "We ___ films on Friday evenings.", ["watch"], { ctx: VBOX }),
   GP("verbs", "Does your sister ___ for clothes online?", ["shop"], { ctx: VBOX }),
@@ -112,11 +112,11 @@ const ITEMS = [
   CH("read", "Which text is about a future trip?", ["A", "B", "C"], "C", { pass: 1, pts: 1 }),
   CH("read", "Which text talks about a hotel?", ["A", "B", "C"], "B", { pass: 1, pts: 1 }),
   CH("read", "Which text describes a festival in spring?", ["A", "B", "C"], "C", { pass: 1, pts: 1 }),
-  GP("read", "When does the Flower Festival take place?", [["may"]], { pass: 1, pts: 1, key: 1, show: "Every year in May." }),
+  GP("read", "When does the Flower Festival take place?", [["may(?! be)"]], { pass: 1, pts: 1, key: 1, show: "Every year in May." }),
   GP("read", "Who is Emma going to the festival with?", [["sister"]], { pass: 1, pts: 1, key: 1, show: "With her sister." }),
   GP("read", "Where did the writer of text B go last summer?", [["antalya", "turkey"]], { pass: 1, pts: 1, key: 1, show: "To Antalya in Turkey." }),
   GP("read", "How was the weather in Antalya?", [["hot"], ["sunny"]], { pass: 1, pts: 1, key: 1, show: "It was very hot and sunny." }),
-  GP("read", "Why is the writer excited about going to Japan?", [["never"]], { pass: 1, pts: 1, key: 1, show: "Because he / she has never visited Japan before." })
+  GP("read", "Why is the writer excited about going to Japan?", [["never(?! mind)"]], { pass: 1, pts: 1, key: 1, show: "Because he / she has never visited Japan before." })
 ];
 const SECS = [
   { k: "G", n: "Grammar", min: 20, max: 25 },
@@ -132,11 +132,14 @@ const pts = it => it.pts || 0.5;
 const nrm = s => String(s).toLowerCase().replace(/[’‘`]/g, "'").replace(/'/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 const fmt = n => String(n).replace(".", ",");
 const disp = it => it.show || (it.t === "ch" ? it.a : it.a[0]);
+// Keyword answers: a whole word («may» is not in «maybe»), in a clause with no negation before it («not hot», «without her sister»).
+const NEG = "\\b(not|no|nor|neither|without|isnt|wasnt|arent|werent|didnt|doesnt|dont)\\b.*";
+const has = (ans, k) => String(ans).split(/[,.;:!?]|\bbut\b/i).map(nrm).some(c => new RegExp("\\b" + k + "\\b").test(c) && !new RegExp(NEG + "\\b" + k + "\\b").test(c));
 const correct = (it, ans) => {
   if (ans == null || ans === "") return false;
   if (it.t === "ch") return ans === it.a;
   const n = nrm(ans);
-  if (it.key) return it.a.every(g => g.some(k => n.includes(k)));
+  if (it.key) return it.a.every(g => g.some(k => has(ans, k)));
   return it.a.some(a => nrm(a) === n);
 };
 // Saved in the app state (S.mock), which syncs between devices through the account.
@@ -149,7 +152,9 @@ const mmss = s => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s %
 let C = null;            // ctx from app.js
 let RUN = null;          // current run state
 let TICK = 0, SAVE_T = 0;
-const stopTick = () => { if (TICK) { clearInterval(TICK); TICK = 0; } };
+// r.end is the clock time the section ends at while the timer runs (0 when stopped); r.left is seconds left.
+const syncLeft = r => { if (r && r.end) r.left = Math.max(0, (r.end - Date.now()) / 1000); };
+const stopTick = () => { if (TICK) { clearInterval(TICK); TICK = 0; if (RUN) { syncLeft(RUN); RUN.end = 0; } } };
 
 /* ---------- home card ---------- */
 const hidden = () => (+load().hide || 0) > 0;
@@ -193,7 +198,7 @@ function cover() {
 
 /* ---------- run (#mock-run) ---------- */
 function start(si, chain) {
-  RUN = { si, chain, step: "intro", all: [], items: null, i: 0, ans: {}, mem: {}, left: 0, paused: false, res: null, mode: "exam" };
+  RUN = { si, chain, step: "intro", all: [], items: null, i: 0, ans: {}, mem: {}, left: 0, end: 0, paused: false, res: null, mode: "exam" };
   C.go("mock-run");
 }
 function page() {
@@ -210,28 +215,29 @@ const secItems = s => ITEMS.filter(x => TOP[x.tp].s === s.k);
 function intro() {
   stopTick();
   const r = RUN, s = SECS[r.si];
-  if (s.k === "W") { r.step = "write"; r.left = s.min * 60; return writing(); }
+  if (s.k === "W") { r.step = "write"; r.left = s.min * 60; r.paused = false; return writing(); }
   const its = secItems(s);
   C.app.innerHTML = `${C.nav("#mock", "Mock Exam", s.n)}<section class="hero mx-intro"><span class="mx-k">${r.si + 1}-bo'lim / 4</span><h2>${s.n}</h2><p>${its.length} ta savol · ${s.min} daqiqa · ${s.max} ball</p><p class="muted">Javob tekshirilmaydi, izoh oxirida chiqadi. Taymerni pauza qilish mumkin. Vaqt tugasa bo'lim o'zi yopiladi.</p><button class="btn" type="button" id="mxstart">Boshlash</button></section>`;
   document.getElementById("mxstart").onclick = () => { r.items = its; r.i = 0; r.ans = {}; r.mem = {}; r.left = s.min * 60; r.paused = false; r.mode = "exam"; r.step = "quiz"; quiz(); };
 }
 function timerBox() {
   const r = RUN;
-  return r.mode === "exam" ? `<span class="mx-tm" role="timer" aria-label="Qolgan vaqt"><span id="mxt">${mmss(r.left)}</span><button type="button" id="mxp" aria-label="${r.paused ? "Davom ettirish" : "Pauza"}">${r.paused ? "▶" : "Ⅱ"}</button></span>` : "";
+  return r.mode === "exam" ? `<span class="mx-tm" role="timer" aria-label="Qolgan vaqt"><span id="mxt">${mmss(Math.ceil(r.left))}</span><button type="button" id="mxp" aria-label="${r.paused ? "Davom ettirish" : "Pauza"}">${r.paused ? "▶" : "Ⅱ"}</button></span>` : "";
 }
 function runTick(onEnd) {
   stopTick();
+  if (RUN && !RUN.paused) RUN.end = Date.now() + RUN.left * 1000;
   TICK = setInterval(() => {
     const r = RUN; if (!r || location.hash !== "#mock-run") return stopTick();
     if (r.paused) return;
-    r.left--; const t = document.getElementById("mxt");
-    if (t) { t.textContent = mmss(Math.max(0, r.left)); t.parentNode.classList.toggle("low", r.left <= 60); }
+    syncLeft(r); const t = document.getElementById("mxt");
+    if (t) { t.textContent = mmss(Math.ceil(r.left)); t.parentNode.classList.toggle("low", r.left <= 60); }
     if (r.left <= 0) { stopTick(); C.toast("Vaqt tugadi", null, null, { type: "warn" }); onEnd(); }
   }, 1000);
 }
 function bindPause() {
   const p = document.getElementById("mxp"); if (!p) return;
-  p.onclick = () => { RUN.paused = !RUN.paused; p.textContent = RUN.paused ? "▶" : "Ⅱ"; p.setAttribute("aria-label", RUN.paused ? "Davom ettirish" : "Pauza"); };
+  p.onclick = () => { syncLeft(RUN); RUN.paused = !RUN.paused; RUN.end = RUN.paused ? 0 : Date.now() + RUN.left * 1000; p.textContent = RUN.paused ? "▶" : "Ⅱ"; p.setAttribute("aria-label", RUN.paused ? "Davom ettirish" : "Pauza"); };
 }
 function quiz() {
   const r = RUN, esc = C.esc, it = r.items[r.i], exam = r.mode === "exam", s = SECS[r.si];
@@ -284,7 +290,7 @@ function quiz() {
       checked = true; const ok = correct(it, a);
       app.querySelectorAll(".mx-opts .opt").forEach(b => { b.disabled = true; if (b.dataset.v === it.a) b.classList.add("ok"); else if (b.dataset.v === a) b.classList.add("bad"); });
       if (inp) inp.readOnly = true;
-      app.querySelector(".mx-fb").innerHTML = `<div class="mx-f ${ok ? "ok" : "no"}"><b>${ok ? "To'g'ri" : "Xato"}</b>${ok ? "" : `<span>To'g'risi: <b lang="en">${esc(disp(it))}</b></span>`}${it.ali ? `<span class="w">Varaqada siz: «${esc(it.ali)}»</span>` : ""}${it.note ? `<span class="w">${esc(it.note)}</span>` : ""}${ok ? "" : `<span class="w">${esc(t.rule)}</span>`}</div>`;
+      app.querySelector(".mx-fb").innerHTML = `<div class="mx-f ${ok ? "ok" : "no"}"><b>${ok ? "To'g'ri" : "Xato"}</b>${ok ? "" : `<span>To'g'risi: <b lang="en">${esc(disp(it))}</b></span>`}${it.note ? `<span class="w">${esc(it.note)}</span>` : ""}${ok ? "" : `<span class="w">${esc(t.rule)}</span>`}</div>`;
       chk.textContent = last ? "Natijani ko'rish" : "Keyingi"; chk.focus();
     } else if (!last) { r.i++; quiz(); window.scrollTo(0, 0); }
     else { const res = r.items.map(x => ({ it: x, a: r.ans[x.id], ok: correct(x, r.ans[x.id]) })); r.res = { title: "Xatolar", rows: res, practice: true }; r.step = "result"; result(); }
@@ -358,15 +364,24 @@ function writing() {
     if (w < 20) { C.toast("Kamida 20 so'z yozing", null, null, { type: "info", sub: "Hozir " + w + " so'z" }); return; }
     aiBtn.disabled = true; aiBtn.textContent = "Tekshirilmoqda…"; aiBtn.setAttribute("aria-busy", "true");
     aiBox.innerHTML = `<section class="card mx-ai"><div class="sk"></div><div class="sk" style="width:72%"></div><div class="sk" style="width:84%"></div></section>`;
+    const sent = ta.value;
     try {
       const x = await C.aiAsk({ mode: "insho", answer: text });
-      const d = load(); d.ai = { for: ta.value, t: Date.now(), r: { izoh: x.izoh || "", talablar: x.talablar || {}, qadamlar: Array.isArray(x.qadamlar) ? x.qadamlar : [], tuzatilgan: x.tuzatilgan || "" } };
-      d.essay = ta.value; d.eUp = Date.now(); clearTimeout(SAVE_T); store();
-      if (aiBox.isConnected) showAi();
+      // A broken reply must not read as «no mistakes».
+      const steps = x && Array.isArray(x.qadamlar) ? x.qadamlar.filter(q => q && (q.togri || q.nega)) : null;
+      if (!steps || (x.qadamlar.length && !steps.length) || !TAL.every(([k]) => x.talablar && typeof x.talablar[k] === "boolean")) throw { code: "empty" };
+      const rv = { izoh: x.izoh || "", talablar: x.talablar, qadamlar: steps, tuzatilgan: x.tuzatilgan || "" };
+      // The essay may have changed meanwhile (here, on a reopened page or another device): never write the sent text back over it.
+      const d = load(), same = d.essay === sent;
+      // eUp stays: the text was not edited, and a newer essay from another device must still win the merge.
+      if (same) { d.ai = { for: sent, t: Date.now(), r: rv }; clearTimeout(SAVE_T); store(); }
+      const box = document.getElementById("mxair"), cur = document.getElementById("mxess");
+      if (box && cur && cur.value === sent) box.innerHTML = aiView(rv);
+      else if (aiBox.isConnected) aiBox.innerHTML = `<p class="mx-warn">Tekshiruv paytida insho o'zgardi. Bu natija oldingi matn uchun.</p>` + aiView(rv);
     } catch (e) { if (aiBox.isConnected) aiBox.innerHTML = ""; C.toast(C.aiErr(e.code), null, null, { type: "err" }); }
     finally { if (aiBtn.isConnected) { aiBtn.disabled = false; aiBtn.removeAttribute("aria-busy"); aiBtn.innerHTML = (C.ICON.spark || "") + "Qayta tekshirish"; } }
   };
-  C.app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { ta.value = (ta.value.trim() + " " + TPL[+b.dataset.t]).trim(); upd(); ta.focus(); });
+  C.app.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { ta.value = (ta.value.trim() + " " + TPL[+b.dataset.t]).trim(); upd(); showAi(); ta.focus(); });
   const fin = () => { stopTick(); if (r.chain) { r.res = { title: "Natija", rows: r.all.flatMap(x => x.rows), secs: r.all, essay: words(ta.value) }; r.step = "result"; result(); window.scrollTo(0, 0); } };
   document.getElementById("mxwd").onclick = () => { const w = upd(); clearTimeout(SAVE_T); store(); if (r.chain) fin(); else C.toast(w >= 40 ? "Saqlandi · " + w + " so'z" : "Saqlandi · yana " + (40 - w) + " so'z kerak", null, null, { type: w >= 40 ? "ok" : "info" }); };
   if (timed) { bindPause(); runTick(() => { if (r.chain) fin(); }); }

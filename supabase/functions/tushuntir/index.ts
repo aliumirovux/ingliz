@@ -207,9 +207,14 @@ Deno.serve(async (req) => {
     console.log("davra", JSON.stringify({ ms: Date.now() - t0, togri, savol: !!savol, juft: !!juft, fallback }));
     return json({ togri, izoh: clip(out.izoh, 400), juft, savol, left: LIMIT - used }, 200, origin);
   }
+  const rawSteps = Array.isArray(out.qadamlar) ? out.qadamlar.length : -1;
   if (Array.isArray(out.qadamlar)) out.qadamlar = (out.qadamlar as Record<string, unknown>[]).filter((x) => x && !cyr.test(String(x.nega || "")) && (clip(x.togri, 200) || clip(x.nega, 400))).slice(0, 6);
   if (out.eslatma && cyr.test(String(out.eslatma))) delete out.eslatma;
   if (b.mode === "insho") {
+    // Without the steps list and the task points there is no review: an error, not «no mistakes».
+    const kept = (out.qadamlar as unknown[] | undefined)?.length ?? 0;
+    const tq = (out.talablar || {}) as Record<string, unknown>;
+    if (rawSteps < 0 || (rawSteps > 0 && !kept) || ["joylar", "odamlar", "qiziq"].some((k) => typeof tq[k] !== "boolean")) { console.error("insho: bad reply", data.stop_reason, text.length); return json({ error: "empty" }, 502, origin); }
     const tl = (out.talablar || {}) as Record<string, unknown>;
     out.talablar = { joylar: tl.joylar === true, odamlar: tl.odamlar === true, qiziq: tl.qiziq === true };
     out.tuzatilgan = enText(String(out.tuzatilgan ?? ""), 1500);

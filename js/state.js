@@ -99,14 +99,16 @@
     new Set(Object.keys(al).concat(Object.keys(bl))).forEach(k => { const x = al[k], y = bl[k]; out.log[k] = !x ? y : !y ? x : (y.a > x.a ? y : x); });
   
     if (a.mock || b.mock) {
-      // Per section the newer score wins; the essay (with its AI check) by its edit time; hide: signed time, larger |t| wins.
+      // Per section the newer score wins; the essay by its edit time, with the latest AI check of that text; hide: signed time, larger |t| wins.
       const x = a.mock || {}, y = b.mock || {}, xr = x.res || {}, yr = y.res || {}, xa = x.at || {}, ya = y.at || {}, res = {}, at = {};
       new Set(Object.keys(xr).concat(Object.keys(yr))).forEach(k => {
         const useY = yr[k] != null && (xr[k] == null || (ya[k] || 0) >= (xa[k] || 0));
         res[k] = useY ? yr[k] : xr[k]; at[k] = useY ? ya[k] || 0 : xa[k] || 0;
       });
-      const e = (y.eUp || 0) >= (x.eUp || 0) ? y : x, hx = +x.hide || 0, hy = +y.hide || 0;
-      out.mock = { res, at, essay: e.essay || "", eUp: e.eUp || 0, ai: e.ai || null, hide: Math.abs(hy) >= Math.abs(hx) ? hy : hx };
+      const e = (y.eUp || 0) >= (x.eUp || 0) ? y : x;
+      const ai = [x.ai, y.ai].filter(v => v && v.for === e.essay).sort((p, q) => (+q.t || 0) - (+p.t || 0))[0] || e.ai || null;
+      const hx = +x.hide || 0, hy = +y.hide || 0;
+      out.mock = { res, at, essay: e.essay || "", eUp: e.eUp || 0, ai, hide: Math.abs(hy) >= Math.abs(hx) ? hy : hx };
     }
     const ad = a.del || {}, bd = b.del || {}; out.del = {};
     new Set(Object.keys(ad).concat(Object.keys(bd))).forEach(k => { const x = ad[k] || 0, y = bd[k] || 0; out.del[k] = Math.abs(y) > Math.abs(x) ? y : x; });

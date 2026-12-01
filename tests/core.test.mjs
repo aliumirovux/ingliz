@@ -326,5 +326,32 @@ test("js/mock.js: every exam answer passes its own checker", () => {
     const good = it.t === "ch" ? it.a : it.show || it.a[0];
     assert.ok(correct(it, good), `${it.id}: ${it.q || it.w.join(" ")}`);
   }
-  assert.equal(correct(ITEMS.find(x => x.ali === "Were"), "Were"), false);
+  assert.equal(correct(ITEMS.find(x => x.show === "Were you"), "Were"), false);
+});
+
+test("js/mock.js: keyword answers need whole, non-negated words", () => {
+  const win = {};
+  new Function("window", fs.readFileSync(path.join(ROOT, "js/mock.js"), "utf8"))(win);
+  const { ITEMS, correct } = win.MOCK._test;
+  const q = start => ITEMS.find(x => x.key && x.q.startsWith(start));
+  for (const [start, good, bad] of [
+    ["When does", ["May", "in may", "Every year in May."], ["maybe in June", "not in May", "It may be in June", "It doesn't take place in May"]],
+    ["Who is", ["her sister", "With her sister."], ["not with her sister", "without her sister", "She is not going with her sister", "brother"]],
+    ["How was", ["hot and sunny", "It was very hot and sunny.", "It wasn't cold, it was hot and sunny"], ["It was not hot, not sunny", "It wasn't really hot and sunny", "neither hot nor sunny", "hot"]],
+    ["Why is", ["never visited Japan", "because she has never been there", "He has never gone there before", "never travelled there"], ["never mind", "never mind Japan", "Japan"]]
+  ]) {
+    for (const a of good) assert.equal(correct(q(start), a), true, a);
+    for (const a of bad) assert.equal(correct(q(start), a), false, a);
+  }
+});
+
+test("js/state.js merge(): an AI check never brings an older essay back", () => {
+  const ai = (t, txt) => ({ for: txt, t, r: { izoh: "ok" } });
+  const checked = fixState({ mock: { essay: "old", eUp: 5, ai: ai(50, "old") } });
+  const edited = fixState({ mock: { essay: "newer", eUp: 20 } });
+  for (const m of [merge(checked, edited).mock, merge(edited, checked).mock]) assert.equal(m.essay, "newer");
+  const same = fixState({ mock: { essay: "old", eUp: 5 } });
+  for (const m of [merge(checked, same).mock, merge(same, checked).mock]) assert.equal(m.ai.t, 50);
+  const recheck = fixState({ mock: { essay: "old", eUp: 5, ai: ai(90, "old") } });
+  for (const m of [merge(checked, recheck).mock, merge(recheck, checked).mock]) assert.equal(m.ai.t, 90);
 });

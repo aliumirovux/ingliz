@@ -2665,3 +2665,16 @@ body .tl-wn{margin:0 0 4px;font-size:14px}body .tl-ok{color:var(--ok);font-weigh
 .yu-lkh .pg>span:last-child{font-size:13px;color:var(--muted)}
 .yu-bp{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:999px;background:var(--btn-fill);color:#fff;font-weight:600;font-size:15.5px;text-decoration:none}
 @media (prefers-reduced-motion:reduce){.yu-dsum,.yu-dsum.on{transition:none}.yu-dsum.on .dfl svg{animation:none}}
+/* Assistant panel: dragged by its header on wide screens (js aiDragInit) */
+@media (min-width:980px){
+  .ai-p.movable .ai-top{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  .ai-p.movable .ai-top button{cursor:pointer}
+  .ai-p.dragging{box-shadow:0 32px 80px -18px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.16)}
+  body.ai-drag,body.ai-drag *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+}
+/* Assistant thinking pill: dotted orb (js/orbs.js, thinking-orbs MIT) + label */
+.ai-think{display:inline-flex;align-self:flex-start;width:fit-content;align-items:center;gap:12px;margin:4px 0 8px;padding:6px 18px 6px 8px;border-radius:999px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);font-size:15px}
+.ai-think .ai-orb{flex:none;display:block}
+.ai-think span{animation:ai-think-fade 1.6s ease-in-out infinite}
+@keyframes ai-think-fade{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.ai-think span{animation:none}}

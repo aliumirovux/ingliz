@@ -7742,6 +7742,50 @@ function aiFabSync() {
   b.hidden = false; b.setAttribute("aria-expanded", !!aiW);
   if (aiW) { aiCtxOff = false; aiCtxDraw(); }
 }
+/* Assistant panel on a wide screen: dragged freely by its header with the mouse (or Alt+arrows), kept on screen,
+   position remembered on this device; a double-click on the header puts it back in its corner. Phones keep the bottom sheet. */
+const AI_POS = "ee-aipos";
+function aiPosGet() { try { const p = JSON.parse(localStorage.getItem(AI_POS) || "null"); return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null; } catch (e) { return null; } }
+function aiPosSet(p) { try { p ? localStorage.setItem(AI_POS, JSON.stringify(p)) : localStorage.removeItem(AI_POS); } catch (e) {} }
+function aiPosPut(p, x, y, keep) {
+  const m = 8, w = p.offsetWidth, h = p.offsetHeight;
+  x = Math.round(Math.min(Math.max(m, x), Math.max(m, innerWidth - w - m)));
+  y = Math.round(Math.min(Math.max(m, y), Math.max(m, innerHeight - h - m)));
+  Object.assign(p.style, { left: x + "px", top: y + "px", right: "auto", bottom: "auto" });
+  if (keep) aiPosSet({ x, y });
+}
+function aiPosReset(p) { ["left", "top", "right", "bottom"].forEach(k => p.style.removeProperty(k)); aiPosSet(null); }
+function aiPosFit() {
+  const p = aiW && aiW.querySelector(".ai-p"); if (!p) return;
+  if (!aiWide()) { ["left", "top", "right", "bottom"].forEach(k => p.style.removeProperty(k)); return; }
+  const s = aiPosGet(); if (s) aiPosPut(p, s.x, s.y, false);
+}
+addEventListener("resize", aiPosFit);
+function aiDragInit(p) {
+  const bar = p.querySelector(".ai-top"); if (!bar) return;
+  p.classList.add("movable");
+  if (aiWide()) { bar.title = "Sudrab joyini o'zgartiring · ikki marta bosilsa joyiga qaytadi"; const s = aiPosGet(); if (s) aiPosPut(p, s.x, s.y, false); }
+  let d = null;
+  bar.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || e.target.closest("button") || !aiWide()) return;
+    const r = p.getBoundingClientRect();
+    d = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top };
+    bar.setPointerCapture(e.pointerId); p.classList.add("dragging"); document.body.classList.add("ai-drag"); e.preventDefault();
+  });
+  bar.addEventListener("pointermove", e => { if (d && e.pointerId === d.id) aiPosPut(p, e.clientX - d.dx, e.clientY - d.dy, false); });
+  const end = e => {
+    if (!d || e.pointerId !== d.id) return; d = null;
+    p.classList.remove("dragging"); document.body.classList.remove("ai-drag");
+    if (p.style.left) { const r = p.getBoundingClientRect(); aiPosPut(p, r.left, r.top, true); }
+  };
+  bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
+  bar.addEventListener("dblclick", e => { if (!e.target.closest("button")) { aiPosReset(p); toast("Yordamchi joyiga qaytdi", null, null, { type: "info" }); } });
+  p.addEventListener("keydown", e => {
+    if (!e.altKey || !aiWide() || !/^Arrow/.test(e.key)) return;
+    e.preventDefault(); const r = p.getBoundingClientRect(), k = e.shiftKey ? 96 : 32;
+    aiPosPut(p, r.left + (e.key === "ArrowLeft" ? -k : e.key === "ArrowRight" ? k : 0), r.top + (e.key === "ArrowUp" ? -k : e.key === "ArrowDown" ? k : 0), true);
+  });
+}
 function aiOpen() {
   if (aiW) return;
   const wide = aiWide(), w = document.createElement("div"); w.id = "aiw"; w.className = "aiw";
@@ -7756,6 +7800,7 @@ function aiOpen() {
     <p class="ai-note" id="ainote"></p></section>`;
   document.body.appendChild(w); aiW = w; aiCtxOff = false;
   document.body.classList.toggle("ai-open", wide);
+  aiDragInit(w.querySelector(".ai-p"));
   const inp = $("#aiin"), grow = () => { inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight, 132) + "px"; };
   inp.oninput = grow;
   inp.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#aiform").requestSubmit(); } };
@@ -7814,12 +7859,15 @@ function aiAnsH(d, i) {
     ${d.en ? `<button type="button" class="ai-say" data-say="${esc(d.en)}" aria-label="Eshitish">${ICON.vol}</button>` : ""}</div>
     ${adds.length || d.en ? `<div class="ai-acts">${adds.map(chip).join("")}${d.en ? `<button type="button" class="ai-cp" data-cp="${esc(d.en)}">${ICON_COPY}<span>Nusxa</span></button>` : ""}</div>` : ""}</div>`;
 }
+let aiOrbStop = null;
 function aiDraw() {
+  if (aiOrbStop) { aiOrbStop(); aiOrbStop = null; }
   const box = aiW && aiW.querySelector("#aimsgs"); if (!box) return;
   box.innerHTML = AIC.m.length ? AIC.m.map((x, i) => x.r === "u" ? `<div class="ai-u">${x.p && /^data:image\/jpeg;base64,/.test(x.p) ? `<img class="ai-ph" data-hj-suppress src="${esc(x.p)}" alt="Yuborilgan rasm">` : ""}${esc(x.t)}</div>`
       : x.r === "e" ? `<div class="ai-a"><p class="ai-k">${ICON.spark}Yordamchi</p><div class="ai-err ${x.c === "limit" ? "warn" : ""}" role="alert">${ICON.info}<span>${esc(x.t)}</span></div>${(x.q || x.pi) && x.c !== "limit" && x.c !== "not_allowed" && x.c !== "bad_image" ? `<button type="button" class="ai-retry" data-retry="${i}">${ICON.redo}Qayta urinish</button>` : ""}</div>`
-      : aiAnsH(x.d, i)).join("") + (aiBusy ? `<div class="ai-a" aria-label="Javob yozilmoqda"><p class="ai-k">${ICON.spark}Yordamchi</p><div class="sk"></div><div class="sk" style="width:72%"></div><div class="sk" style="width:84%"></div></div>` : "")
+      : aiAnsH(x.d, i)).join("") + (aiBusy ? (window.ThinkingOrbs ? `<div class="ai-think" role="status"><canvas class="ai-orb" aria-hidden="true"></canvas><span>O'ylayapti…</span></div>` : `<div class="ai-a" aria-label="Javob yozilmoqda"><p class="ai-k">${ICON.spark}Yordamchi</p><div class="sk"></div><div class="sk" style="width:72%"></div><div class="sk" style="width:84%"></div></div>`) : "")
     : `<div class="ai-hello"><p>Nima yordam kerak?</p><span>Ish xabarini tarjima qilish, gapingizni tekshirish yoki so'z ma'nosi. Har javobdagi so'zni bir bosishda lug'atingizga qo'shasiz.</span></div>`;
+  const orb = box.querySelector(".ai-orb"); if (orb) aiOrbStop = window.ThinkingOrbs.mount(orb, { state: "composing", preset: 64, css: 44 });
   box.querySelectorAll("[data-say]").forEach(b => b.onclick = () => say(b.dataset.say));
   box.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => { try { navigator.clipboard.writeText(b.dataset.cp).then(() => toast("Nusxa olindi"), () => toast("Nusxa olib bo'lmadi", null, null, { type: "warn" })); } catch (e) { toast("Nusxa olib bo'lmadi", null, null, { type: "warn" }); } });
   box.querySelectorAll("[data-retry]").forEach(b => b.onclick = () => { const x = AIC.m[+b.dataset.retry], a = x.pi ? AI_RS.get(x.pi) : null; if (aiBusy) return; if (x.pi && !a) { toast("Rasmni qayta qo'shing", null, null, { type: "info", sub: "Sahifa yangilangani uchun rasm saqlanmagan" }); return; } AIC.m.splice(+b.dataset.retry, 1); aiSend(x.q, true, a); });

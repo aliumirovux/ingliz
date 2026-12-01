@@ -3264,7 +3264,7 @@ if (window.MOCK) {
   route(/^mock-run$/, () => MOCK.page());
 }
 
-const APP_V = "202611271300";
+const APP_V = "202612011421";
 let updAt = 0, updShown = false;
 function checkUpdate() {
   if (!/^(www\.)?easywords\.uz$|github\.io$/.test(location.hostname) || updShown || Date.now() - updAt < 6e5) return; updAt = Date.now();

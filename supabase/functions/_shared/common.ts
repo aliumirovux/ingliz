@@ -2,9 +2,10 @@
 export type Row = Record<string, any>;
 
 // Model and effort for every site AI call (sahna, suhbat, tushuntir, dars). Change here to move them all.
-// Fable 5.2 always thinks; max_tokens covers thinking + answer, so callers pass large caps and a fallback effort.
-export const AI_MODEL = "claude-fable-5-2";
-export const AI_EFFORT = "max";
+// Opus 5.5 at medium effort (Dec 2026): Fable 5.2 max was too slow for the assistant. max_tokens still covers
+// thinking + answer, so callers keep their large caps and their fallback effort.
+export const AI_MODEL = "claude-opus-5-5";
+export const AI_EFFORT = "medium";
 
 export const ORIGINS = [
   "https://easywords.uz",

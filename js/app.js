@@ -3268,7 +3268,7 @@ if (window.MOCK) {
   route(/^mock-run$/, () => MOCK.page());
 }
 
-const APP_V = "202612020155";
+const APP_V = "202612031416";
 let updAt = 0, updShown = false;
 function checkUpdate() {
   if (!/^(www\.)?easywords\.uz$|github\.io$/.test(location.hostname) || updShown || Date.now() - updAt < 6e5) return; updAt = Date.now();
@@ -6698,7 +6698,7 @@ route(/^xato$/, () => {
 
 route(/^gapir(?:-(\d+))?$/, n => {
   const list = n ? SPEAKING.filter(t => t.unit === +n) : SPEAKING.filter(t => lvOf(t.unit) === curLvId());
-  app.innerHTML = `${nav(n ? "#unit-" + n : "#unitlar", n ? "Unit " + un(n) : "Unitlar", "Gapirish")}<p class="sub">Ilovadagi speaking topshiriqlari · [sariq] joylarni o'zingizga moslang</p>
+  app.innerHTML = `${nav(n ? "#unit-" + n : "#unitlar", n ? "Unit " + un(n) : "Unitlar", "Gapirish")}<p class="sub">Speaking topshiriqlari va imtihon savollari · [sariq] joylarni o'zingizga moslang · har javob 3–4 gap</p>
   <div class="card" style="margin-bottom:12px"><label class="muted" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="hide"> Mashq rejimi: javoblarni yashirish (avval o'zingiz ayting, keyin oching)</label></div>
   <div class="stack">${list.map(t => `<p class="label" style="margin-top:8px">${esc(t.task)} · Unit ${un(t.unit)} · ${esc(t.title)}</p>` + t.items.map(it => `<div class="card sp">
     <div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between"><b style="font-size:17px">${esc(it.q)}</b><button aria-label="Tinglash" class="icon" data-say="${esc(it.q)}">${ICON.vol}</button></div>

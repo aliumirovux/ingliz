@@ -1,11 +1,11 @@
-// On-demand AI explainer and chat assistant (modes: fix, xato, davra, check, sentence, word, bolak, chat).
+// On-demand AI explainer and chat assistant (modes: fix, xato, davra, check, sentence, word, bolak, chat, insho, mashq5, imtihon).
 // Endpoint: POST /tushuntir (verified Supabase user JWT + allowlist + daily quota).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { AI_EFFORT, AI_MODEL, clip, cors, CYR, enText, json, uzText, whoUser } from "../_shared/common.ts";
 
 const LIMIT = 120;
 
-const SMART = ["chat", "xato", "fix", "check", "davra", "insho", "mashq5"];
+const SMART = ["chat", "xato", "fix", "check", "davra", "insho", "mashq5", "imtihon"];
 const pick = (mode: unknown) => {
   const m = String(mode || "fix");
   return { model: AI_MODEL, effort: AI_EFFORT, max: SMART.includes(m) ? 24000 : 16000 };
@@ -119,6 +119,24 @@ function inshoPrompt(b: Record<string, unknown>) {
     `JSON: {"izoh": "...", "talablar": {"joylar": true|false, "odamlar": true|false, "qiziq": true|false}, "qadamlar": [{"xato": "...", "togri": "...", "nega": "..."}], "tuzatilgan": "..."}`;
 }
 
+// Speaking imtihoni (Imtihon simulyatori): all answers of one run in one call, checked at the end.
+const IM_TUR = ["a_an", "otgan", "s", "kop", "joy", "tartib", "soz", "boshqa"];
+const imItems = (b: Record<string, unknown>) => (Array.isArray(b.items) ? b.items : []).slice(0, 12)
+  .map((x: Record<string, unknown>) => ({ q: clip(x && x.q, 240), a: clip(x && x.a, 700) })).filter((x) => x.q);
+function imtihonPrompt(b: Record<string, unknown>) {
+  const items = imItems(b);
+  return `Speaking imtihoni (A1, Inter Nation Beginner). O'qituvchi savol berdi, o'quvchi og'zaki javob berdi. Javob — telefonning nutqni tanish xizmati yozib olgan matn: tinish belgilari bo'lmasligi yoki ba'zi so'zlar noto'g'ri eshitilgan bo'lishi mumkin.\n` +
+    `Maqsad — 4 gaplik javob: javob, tafsilot, tafsilot, fikr yoki sabab.\n\n` +
+    items.map((x, i) => `${i + 1}. Savol: ${x.q}\nJavob: ${x.a || "(javob yo'q)"}`).join("\n\n") +
+    `\n\nBU REJIMDA «qisqa bo'l, faqat eng muhim xato» qoidasi amal qilmaydi. Har javob uchun:\n` +
+    `- gap: javobdagi to'liq gaplar (fikrlar) soni, 0–12. Tinish belgisi yo'q bo'lsa, ma'noga qarab sana.\n` +
+    `- mavzu: javob savolga javob beradimi va oxirigacha mavzuda qoldimi (true/false). Boshqa voqeaga o'tib ketsa — false.\n` +
+    `- xatolar: haqiqiy grammatik yoki so'z xatolari, 4 tagacha, eng muhimlari. xato — o'quvchi aytgan inglizcha bo'lak, javobdagidek aynan (qisqa); togri — to'g'ri shakli; tur — shulardan biri: a_an (a / an / the), otgan (o'tgan ish shakli, did / didn't dan keyin), s (he / she bilan -s, has, does), kop (ko'plik), joy (in / on / at / to), tartib (so'z tartibi, savol tartibi), soz (noto'g'ri so'z, good o'rniga well kabi), boshqa; nega — 1 oddiy gap. Nutqni tanish xatosiga o'xshagan joyni, katta harf, tinish belgisi va talaffuzni xato hisoblama. To'g'ri joyni xato dema.\n` +
+    `- izoh: 1 qisqa gap — shu javob uchun eng muhim maslahat (masalan, «oxiriga fikringizni ayting: I like it because…» yoki «savol har kungi transport haqida edi, kechagi voqeaga o'tib ketdingiz»).\n` +
+    `umumiy — 1–2 gap: butun imtihon bo'yicha eng muhim bitta maslahat.\n` +
+    `JSON: {"umumiy": "...", "javoblar": [{"gap": 3, "mavzu": true, "xatolar": [{"xato": "...", "togri": "...", "tur": "otgan", "nega": "..."}], "izoh": "..."}]} — javoblar aynan ${items.length} ta, savollar tartibida.`;
+}
+
 // Mock Exam: one mistake → 5 new gap sentences on the same rule, each with different words, for the student to type.
 function mashq5Prompt(b: Record<string, unknown>) {
   const avoid = (Array.isArray(b.avoid) ? b.avoid : []).map((x) => clip(x, 120)).filter(Boolean).slice(0, 20);
@@ -141,6 +159,7 @@ function prompt(b: Record<string, unknown>) {
   if (b.mode === "chat") return chatPrompt(b);
   if (b.mode === "mashq5") return mashq5Prompt(b);
   if (b.mode === "insho") return inshoPrompt(b);
+  if (b.mode === "imtihon") return imtihonPrompt(b);
   if (b.mode === "bolak") return bolakPrompt(b);
   if (b.mode === "xato") return xatoPrompt(b);
   if (b.mode === "davra") return davraPrompt(b);
@@ -177,10 +196,10 @@ Deno.serve(async (req) => {
 
   let b: Record<string, unknown>;
   try { b = await req.json(); } catch { return json({ error: "bad_request" }, 400, origin); }
-  const chat = b.mode === "chat", bolak = b.mode === "bolak", davra = b.mode === "davra";
+  const chat = b.mode === "chat", bolak = b.mode === "bolak", davra = b.mode === "davra", imt = b.mode === "imtihon";
   const rasm = chat ? rasmOf(b.rasm) : null;
   if (chat && b.rasm && !rasm) return json({ error: "bad_image" }, 400, origin);
-  if (bolak ? !(Array.isArray(b.items) && b.items.length) : chat ? !clip(b.text, 600) && !rasm : (!clip(b.answer, 240) || (b.mode === "fix" || b.mode === "xato" || davra || !b.mode ? !clip(b.target, 240) : false) || (b.mode === "word" && !clip(b.word, 40)))) return json({ error: "bad_request" }, 400, origin);
+  if (imt ? !imItems(b).length : bolak ? !(Array.isArray(b.items) && b.items.length) : chat ? !clip(b.text, 600) && !rasm : (!clip(b.answer, 240) || (b.mode === "fix" || b.mode === "xato" || davra || !b.mode ? !clip(b.target, 240) : false) || (b.mode === "word" && !clip(b.word, 40)))) return json({ error: "bad_request" }, 400, origin);
 
   const user = await whoUser(req);
   if (!user || !user.email) return json({ error: "auth" }, 401, origin);
@@ -223,6 +242,23 @@ Deno.serve(async (req) => {
   const m = text.match(/\{[\s\S]*\}/);
   let out: Record<string, unknown>;
   try { out = JSON.parse(m ? m[0] : text); } catch { out = { izoh: text.trim().slice(0, 600) }; }
+  if (imt) {
+    // Exactly one checked row per answer, or an error: a short list must never read as «no mistakes».
+    const n = imItems(b).length, arr = Array.isArray(out.javoblar) ? out.javoblar as Record<string, unknown>[] : [];
+    if (arr.length !== n) { console.error("imtihon: bad reply", data.stop_reason, arr.length, n); return json({ error: "empty" }, 502, origin); }
+    const plain = (v: unknown, k: number) => enText(String(v ?? "").replace(/[«»“”"]/g, ""), k);
+    const javoblar = arr.map((j) => ({
+      gap: Math.max(0, Math.min(12, Math.round(Number(j && j.gap) || 0))),
+      mavzu: !(j && j.mavzu === false),
+      xatolar: (Array.isArray(j && j.xatolar) ? j.xatolar as Record<string, unknown>[] : []).map((x) => {
+        const xato = plain(x && x.xato, 120), togri = plain(x && x.togri, 160);
+        return xato && togri ? { xato, togri, tur: IM_TUR.includes(String(x.tur)) ? String(x.tur) : "boshqa", nega: uzText(x.nega, 300) } : null;
+      }).filter(Boolean).slice(0, 4),
+      izoh: uzText(j && j.izoh, 300),
+    }));
+    console.log("imtihon", JSON.stringify({ ms: Date.now() - t0, n, fallback }));
+    return json({ javoblar, umumiy: uzText(out.umumiy, 400), left: LIMIT - used }, 200, origin);
+  }
   if (bolak) return Array.isArray(out.bolaklar) ? json({ bolaklar: out.bolaklar, left: LIMIT - used }, 200, origin) : json({ error: "empty" }, 502, origin);
   if (!String(out.izoh || "").trim() && !(chat && String(out.en || "").trim()) && b.mode !== "mashq5") { console.error("empty", data.stop_reason, JSON.stringify(data.content).slice(0, 500)); return json({ error: "empty" }, 502, origin); }
 

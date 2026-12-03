@@ -1,0 +1,66 @@
+/* Speaking imtihoni (#imtihon) — js/imtihon.js. Builds on the «Darsdagi lahza» parts (.lz-*) and site tokens. */
+.im-set .chips{gap:6px}
+.im-ol{font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 8px}
+.im-ol:first-child{margin-top:0}
+.im-few{margin:12px 0 0;font-size:14px}
+.im-resc{display:flex;gap:10px;align-items:flex-start}
+.im-resc svg{width:20px;height:20px;flex:none;margin-top:2px;color:var(--muted)}
+.im-resc p{margin:0;font-size:14.5px;color:var(--muted);line-height:1.5}
+.im-resc b{color:var(--ink);font-weight:600}
+.im-note{margin:2px 4px 0;font-size:14px}
+
+/* question */
+.im-hid{display:block;padding-top:10px;font-size:15px;font-weight:600;color:var(--muted)}
+.im-hide{margin-top:12px}
+.im-hide svg{width:18px;height:18px}
+.im-ring{position:relative;width:132px;height:132px;display:grid;place-items:center}
+.im-rg{position:absolute;inset:0;width:132px;height:132px;transform:rotate(-90deg)}
+.im-rg circle{fill:none;stroke-width:6}
+.im-rg .tr{stroke:var(--track,var(--surface-2))}
+.im-rg .pr{stroke:var(--marker);stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+.im-rg .pr.low{stroke:var(--bad-strong)}
+.im-ring .lz-mic:disabled{background:var(--ok-strong);color:#fff;box-shadow:none;cursor:default;opacity:1}
+.im-left{font-size:13.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.im-dots{display:flex;align-items:center;gap:8px;justify-content:center;font-size:13px;font-weight:600;color:var(--muted)}
+.im-dots i{width:12px;height:12px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1.5px var(--line-strong)}
+.im-dots i.on{background:var(--ok-strong);box-shadow:none}
+.im .lz-type .im-tm{margin:0;font-size:14px}
+.im .lz-type textarea{width:100%;min-height:120px;font:inherit;font-size:16px;line-height:1.5;padding:12px 14px;border-radius:16px;border:0;background:var(--surface-2);color:var(--ink);resize:vertical}
+.lz-tag.ok{background:var(--ok-bg);color:var(--ok)}
+.lz-tag.wait{background:var(--wait-bg);color:var(--wait)}
+.lz-v.wait{background:var(--wait-bg);color:var(--wait)}
+
+/* checking */
+.h2-im{font:700 24px/1.15 var(--font-display);letter-spacing:-.02em;margin:4px 0 6px}
+.im-sk i{display:block;height:14px;border-radius:8px;margin:8px 0;background:linear-gradient(90deg,var(--surface-2),var(--surface),var(--surface-2));background-size:200% 100%;animation:im-sk 1.2s linear infinite}
+@keyframes im-sk{to{background-position:-200% 0}}
+
+/* report */
+.im-rep .lz-big small{font-size:22px;color:var(--muted);font-weight:600;letter-spacing:-.01em}
+.im-rep .lz-big{margin-top:10px}
+.im-fail{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.im-fail .icon{background:var(--surface);color:var(--ink)}
+.im-et{display:flex;flex-wrap:wrap;gap:6px}
+.im-et span{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--bad-bg);color:var(--bad)}
+.im-et b{background:var(--surface);color:var(--ink);border-radius:99px;padding:0 7px;font-size:12px}
+.im-um p{margin:0;font-size:15.5px;line-height:1.5}
+.im-hd{margin:6px 4px -4px}
+.im-ql{display:flex;flex-direction:column;gap:8px}
+.im-q{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.im-qh{display:flex;flex-direction:column;gap:6px;width:100%;border:0;background:transparent;text-align:left;padding:12px 14px;cursor:pointer;font:inherit;color:inherit}
+.im-qt{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;font-weight:600;font-size:15.5px;line-height:1.35}
+.im-qt .lz-tag{flex:none;white-space:nowrap}
+.im-qm{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.im-qm svg{width:18px;height:18px;flex:none;transition:transform .2s}
+.im-q.open .im-qm svg{transform:rotate(180deg)}
+.im-qd{display:flex;flex-direction:column;gap:8px;padding:2px 14px 14px;border-top:1px solid var(--line);margin:0 14px;padding-left:0;padding-right:0;padding-top:10px}
+.im-qd[hidden]{display:none}
+.im-qd .lz-r{margin:0;font-size:16px;line-height:1.5}
+.im-lb{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:2px}
+.im-qd mark{background:var(--bad-bg);color:var(--bad);border-radius:5px;padding:0 3px}
+.im-fx{margin:0;font-size:14.5px;color:var(--muted)}
+.im-fx s{color:var(--bad);text-decoration-thickness:1px}
+.im-fx b{color:var(--ok);font-weight:600}
+.im-qd .icon{align-self:flex-start}
+.im-qd .icon svg{width:18px;height:18px}
+@media (prefers-reduced-motion:reduce){.im-sk i{animation:none}.im-rg .pr,.im-qm svg{transition:none}}

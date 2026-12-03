@@ -299,7 +299,7 @@ test("All versioned assets (?v=HASH) in index.html and js/app.js exist and match
 });
 
 test("All JS files parse without syntax errors", () => {
-  for (const rel of ["data/stories.js", "data/pictures.js", "js/state.js", "js/fsrs.js", "js/mastery.js", "js/pronounce.js", "js/davra.js", "js/medal.js", "js/yutuq.js", "js/orbs.js", "js/mock.js","js/app.js", "sw.js"]) {
+  for (const rel of ["data/stories.js", "data/pictures.js", "js/state.js", "js/fsrs.js", "js/mastery.js", "js/pronounce.js", "js/davra.js", "js/medal.js", "js/yutuq.js", "js/orbs.js", "js/mock.js", "js/imtihon.js", "js/app.js", "sw.js"]) {
     const code = fs.readFileSync(path.join(ROOT, rel), "utf8");
     assert.doesNotThrow(() => new Function(code), `Syntax error in ${rel}`);
   }
@@ -370,4 +370,50 @@ test("js/mock.js: built-in drill sentences have one blank and pass their own che
       if (/→\s*___$/.test(q)) assert.match(a[0], /^[A-Z].*[.?]$/, `${tp}: ${a[0]}`);
     }
   }
+});
+
+const imt = () => { const win = { SPEAKING: null }; new Function("window", fs.readFileSync(path.join(ROOT, "data/speaking.js"), "utf8"))(win); new Function("window", fs.readFileSync(path.join(ROOT, "js/imtihon.js"), "utf8"))(win); return win; };
+
+test("js/imtihon.js: exam pool comes from the «Imtihon» tasks and filters by units", () => {
+  const win = imt(), { pool } = win.IMT._test;
+  const all = pool(win.SPEAKING, "all");
+  assert.ok(all.length >= 40, "all exam questions are in the pool");
+  assert.ok(all.every(x => x.q && Array.isArray(x.a) && x.a.length && x.u >= 1 && x.u <= 10));
+  assert.ok(!all.some(x => x.q === "Talk about your neighbour."), "app tasks (Task 15/16) are not exam questions");
+  const mid = pool(win.SPEAKING, "5-7");
+  assert.ok(mid.length && mid.every(x => x.u >= 5 && x.u <= 7));
+  assert.equal(pool(win.SPEAKING, "1-4").length + mid.length + pool(win.SPEAKING, "8-10").length, all.length);
+});
+
+test("js/imtihon.js: verdicts follow the 4-sentence frame", () => {
+  const { verdict } = imt().IMT._test;
+  assert.deepEqual(verdict({ skip: true }, null), { k: "bad", t: "Javob berilmadi", near: false });
+  assert.equal(verdict({ said: "x" }, null).t, "");
+  assert.equal(verdict({ said: "x" }, { gap: 5, mavzu: false, xatolar: [] }).t, "Mavzudan chiqdi");
+  assert.equal(verdict({ said: "x" }, { gap: 4, mavzu: true, xatolar: [] }).t, "Zo'r");
+  assert.equal(verdict({ said: "x" }, { gap: 4, mavzu: true, xatolar: [{}] }).t, "Yaxshi");
+  assert.equal(verdict({ said: "x" }, { gap: 3, mavzu: true, xatolar: [] }).near, true);
+  assert.equal(verdict({ said: "x" }, { gap: 2, mavzu: true, xatolar: [] }).t, "Qisqa");
+});
+
+test("js/imtihon.js: a broken or short AI reply is rejected, never read as «no mistakes»", () => {
+  const { clean, tally } = imt().IMT._test;
+  assert.equal(clean(null, 2), null);
+  assert.equal(clean({ javoblar: [{ gap: 3 }] }, 2), null);
+  assert.equal(clean({ javoblar: [{ gap: 3 }, null] }, 2), null);
+  const c = clean({ umumiy: "ok", javoblar: [{ gap: "3", mavzu: true, xatolar: [{ xato: "go", togri: "went", tur: "otgan" }, { xato: "", togri: "x" }] }, { gap: 40, mavzu: false, xatolar: [{ xato: "a", togri: "b", tur: "weird" }] }] }, 2);
+  assert.equal(c.rows[0].gap, 3);
+  assert.equal(c.rows[0].xatolar.length, 1);
+  assert.equal(c.rows[1].gap, 12);
+  assert.equal(c.rows[1].mavzu, false);
+  assert.equal(c.rows[1].xatolar[0].tur, "boshqa");
+  assert.deepEqual(tally(c.rows).map(x => [x.tur, x.n]), [["otgan", 1], ["boshqa", 1]]);
+});
+
+test("js/imtihon.js: mistakes are marked in the said text, safely escaped", () => {
+  const { marked } = imt().IMT._test;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  assert.equal(marked("Yesterday I go to Chorsu", [{ xato: "I go" }], esc), "Yesterday <mark>I go</mark> to Chorsu");
+  assert.equal(marked("<b>hi</b> there", [{ xato: "nothing" }], esc), "&lt;b&gt;hi&lt;/b&gt; there");
+  assert.equal(marked("He drink tea", [{ xato: "drink" }, { xato: "tea" }], esc), "He <mark>drink</mark> <mark>tea</mark>");
 });

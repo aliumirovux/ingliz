@@ -642,10 +642,10 @@ function render() {
   navBig(); aiFabSync(); document.title = "Ingliz tili · " + curLevel().t;
 
   { const ct = document.querySelector('nav.tabs a[data-tab="suhbat"]'), con = clOn(); if (ct && ct.hidden === con) { ct.hidden = !con; TABGEO = null; } }
-  const tab = /^(tuz|ksmashq)/.test(h) && wideNav() ? "tuz" : h === "ksmashq" ? "unitlar" : /^(|kurs|natija|xato|sozlama|yakun|gtakror|fellar|fellarmashq|fellartez|hikoyalar|iboralar|ibmashq|mock|mock-run)$/.test(h) || h.startsWith("oqish-") || h.startsWith("ibora-") || /^(dars|yozish|rasm|lahza-|sahna|suhbat)/.test(h) ? "home" : /^(unit|soz-|qolip|tuz|gapir|asos|oyin)/.test(h) ? "unitlar" : h.startsWith("gap") ? "gap" : h.startsWith("lugat") || h === "mening" || h.startsWith("boylik") || h === "xotira" ? "lugat" : "";
+  const tab = /^(tuz|ksmashq)/.test(h) && wideNav() ? "tuz" : h === "ksmashq" ? "unitlar" : /^(|kurs|natija|xato|sozlama|yakun|gtakror|fellar|fellarmashq|fellartez|hikoyalar|iboralar|ibmashq|mock|mock-run)$/.test(h) || h.startsWith("oqish-") || h.startsWith("ibora-") || /^(dars|yozish|rasm|lahza-|sahna|suhbat)/.test(h) ? "home" : /^(unit|soz-|qolip|tuz|gapir|asos|oyin|imtihon)/.test(h) ? "unitlar" : h.startsWith("gap") ? "gap" : h.startsWith("lugat") || h === "mening" || h.startsWith("boylik") || h === "xotira" ? "lugat" : "";
   document.querySelectorAll("nav.tabs a").forEach(a => { a.classList.toggle("on", a.dataset.tab === tab); a.toggleAttribute("aria-current", a.dataset.tab === tab); });
 
-  document.body.classList.toggle("quizmode", h.startsWith("quiz") || h === "repetitor" || h === "yozish" || h === "rasm" || h.startsWith("lahza-") || h === "sahna" || h === "suhbat" || h === "gapmashq" || h === "tuzmashq" || h === "oyinmashq" || h === "fellarmashq" || h === "fellartez" || h === "ibmashq" || h === "mock-run");
+  document.body.classList.toggle("quizmode", h.startsWith("quiz") || h === "repetitor" || h === "yozish" || h === "rasm" || h.startsWith("lahza-") || h === "sahna" || h === "suhbat" || h === "gapmashq" || h === "tuzmashq" || h === "oyinmashq" || h === "fellarmashq" || h === "fellartez" || h === "ibmashq" || h === "mock-run" || (h === "imtihon" && !!window.IMT && IMT.inRun()));
   moveLens(tab, lastTab === null); if (!same || quizy) pageIn(tab); lastTab = tab;
 
   if (h === "tuzmashq" && document.documentElement.classList.contains("typing")) return;
@@ -1677,7 +1677,7 @@ function spMarked(target, hit) {
 }
 
 let SR_CUR = null;
-function srListen({ onFirst, onText, onEnd, onFail }) {
+function srListen({ onFirst, onText, onEnd, onFail, keep, onSeg }) {
   let stopped = false, first = false, finals = "", t0 = 0, began = 0, live = 0, segStart = 0, rec = null;
   const out = () => finals.trim();
   const run = () => {
@@ -1688,7 +1688,7 @@ function srListen({ onFirst, onText, onEnd, onFail }) {
       if (!first && t0) { first = true; onFirst(performance.now() - t0); }
       let fin = "", mid = "";
       for (let i = e.resultIndex; i < e.results.length; i++) (e.results[i].isFinal ? (fin += " " + e.results[i][0].transcript) : (mid += " " + e.results[i][0].transcript));
-      if (fin) finals += fin;
+      if (fin) { finals += fin; if (onSeg) onSeg(); }
       onText((finals + " " + mid).trim());
     };
     rec.onerror = e => { rec.err = e.error; };
@@ -1697,7 +1697,8 @@ function srListen({ onFirst, onText, onEnd, onFail }) {
       const err = rec.err;
       if (err === "not-allowed" || err === "service-not-allowed" || err === "audio-capture" || (err === "network" && !out())) { SR_CUR = null; return onFail(err); }
 
-      if (!stopped && !out() && (!t0 || Date.now() - began < 30000)) { try { run(); return; } catch (er) {} }
+      // keep: a long answer (Speaking imtihoni) goes on across pauses until stop() or the time limit.
+      if (!stopped && err !== "network" && (keep || (!out() && (!t0 || Date.now() - began < 30000)))) { try { run(); return; } catch (er) {} }
       SR_CUR = null; onEnd(out(), Math.round(live / 1000));
     };
     try { rec.start(); } catch (er) { SR_CUR = null; onFail("start"); }
@@ -3261,6 +3262,12 @@ route(/^$/, () => {
   else if (window.YUTUQ && S.streak.last === today()) setTimeout(() => { if (curH === "" && !(window.MEDAL && MEDAL.isOpen())) YUTUQ.daily(yuDeps()); }, app.classList.contains("hin") ? 900 : 400);
 });
 
+/* Speaking imtihoni (js/imtihon.js): #imtihon — sozlash, savollar, AI tekshiruv, hisobot */
+if (window.IMT) {
+  IMT.init({ app, nav, esc, go, ICON, shuffle, confirmQuit, say, stopVoice, bindSay, srListen, srStop, srCur: () => SR_CUR, SRec, spkLog, aiOn: () => aiOn(), aiAsk: b => aiAsk(b), aiErr: c => aiErr(c) });
+  route(/^imtihon$/, () => IMT.page());
+}
+
 /* Mock Exam (js/mock.js): #mock — bo'limlar, #mock-run — sinov / Writing / natija */
 if (window.MOCK) {
   MOCK.init({ app, nav, esc, go, toast, ICON, shuffle, confirmQuit, render, state: () => S, save, aiOn: () => aiOn(), aiAsk: b => aiAsk(b), aiErr: c => aiErr(c) });
@@ -3268,7 +3275,7 @@ if (window.MOCK) {
   route(/^mock-run$/, () => MOCK.page());
 }
 
-const APP_V = "202612031416";
+const APP_V = "202612031448";
 let updAt = 0, updShown = false;
 function checkUpdate() {
   if (!/^(www\.)?easywords\.uz$|github\.io$/.test(location.hostname) || updShown || Date.now() - updAt < 6e5) return; updAt = Date.now();
@@ -6698,7 +6705,9 @@ route(/^xato$/, () => {
 
 route(/^gapir(?:-(\d+))?$/, n => {
   const list = n ? SPEAKING.filter(t => t.unit === +n) : SPEAKING.filter(t => lvOf(t.unit) === curLvId());
+  const imN = window.IMT && list.some(t => t.task === "Imtihon") ? IMT.count() : 0;
   app.innerHTML = `${nav(n ? "#unit-" + n : "#unitlar", n ? "Unit " + un(n) : "Unitlar", "Gapirish")}<p class="sub">Speaking topshiriqlari va imtihon savollari · [sariq] joylarni o'zingizga moslang · har javob 3–4 gap</p>
+  ${imN ? `<div class="list" style="margin-bottom:12px"><a class="li" href="#imtihon"><span class="ic">${ICON.mic}</span><span class="tx"><b>Speaking imtihoni</b><span>Shanbadagidek mashq · ${imN} ta savoldan tasodifiy · javob yashirin</span></span><span class="go">${ICON.chev}</span></a></div>` : ""}
   <div class="card" style="margin-bottom:12px"><label class="muted" style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="hide"> Mashq rejimi: javoblarni yashirish (avval o'zingiz ayting, keyin oching)</label></div>
   <div class="stack">${list.map(t => `<p class="label" style="margin-top:8px">${esc(t.task)} · Unit ${un(t.unit)} · ${esc(t.title)}</p>` + t.items.map(it => `<div class="card sp">
     <div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between"><b style="font-size:17px">${esc(it.q)}</b><button aria-label="Tinglash" class="icon" data-say="${esc(it.q)}">${ICON.vol}</button></div>

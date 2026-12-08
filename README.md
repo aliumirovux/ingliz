@@ -1,6 +1,6 @@
 # Easy English (`easywords.uz`)
 
-Personal English learning PWA based on Navigate Beginner (A1–B1): daily study plan, unit vocabulary, grammar patterns, sentence building, FSRS spaced repetition, AI daily tutor, class audio/board analysis, voice calls, and Android/iOS home-screen widgets.
+Personal English learning PWA based on Navigate Beginner, Elementary and Pre-intermediate (A1–B1): daily study plan, unit vocabulary, grammar patterns, sentence building, FSRS spaced repetition, AI daily tutor, class audio/board analysis, voice calls, and Android/iOS home-screen widgets.
 
 Live site: https://easywords.uz/
 

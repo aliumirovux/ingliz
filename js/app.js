@@ -37,7 +37,7 @@ syncMyWords();
 
 const LAZY_DATA = {
   pre: "data/pre-intermediate.js?v=63c7b71c",
-  ei: "data/elementary-intermediate.js?v=34835594",
+  ei: "data/elementary-intermediate.js?v=67bfec19",
   vocab: "data/vocab.js?v=efe9013b",
 };
 const LOADED_UNITS = new Set(UNITS.map(u => u.unit));
@@ -708,9 +708,10 @@ const UNIT_INFO = [null,
   ["Stuff and things", "Narsalar"], ["People", "Odamlar"], ["Travel", "Sayohat"], ["Language and learning", "Til va o'rganish"],
   ["Body and mind", "Tana va ong"], ["Food", "Ovqat"], ["World", "Dunyo"], ["Work", "Ish"]].forEach((x, i) => { UNIT_INFO[101 + i] = x; });
 
-[["Hello again", "Yana salom"], ["Daily routine", "Kun tartibi"], ["Food and shopping", "Ovqat va xarid"], ["Home and city", "Uy va shahar"],
-  ["Looking back", "O'tmishga nazar"], ["Travel", "Sayohat"], ["Health", "Sog'liq"], ["Bigger and better", "Kattaroq va yaxshiroq"],
-  ["Plans", "Rejalar"], ["Experiences", "Tajribalar"], ["Technology", "Texnologiya"], ["The future", "Kelajak"]].forEach((x, i) => { UNIT_INFO[201 + i] = x; });
+// Elementary — Inter Nation «Elementary» Student's Book (Navigate) unitlari.
+[["Your world", "Sizning dunyongiz"], ["My day", "Mening kunim"], ["The world of work", "Ish dunyosi"], ["Places and things", "Joylar va narsalar"],
+  ["Clothes and shopping", "Kiyim va xarid"], ["The past", "O'tmish"], ["Health and fitness", "Sog'liq va sport"], ["Travel and transport", "Sayohat va transport"],
+  ["Cooking and eating", "Pishirish va ovqatlanish"], ["The world around us", "Atrofimizdagi dunyo"], ["Working together", "Birgalikda ishlash"], ["Culture and arts", "Madaniyat va san'at"]].forEach((x, i) => { UNIT_INFO[201 + i] = x; });
 [["Identity", "Shaxsiyat"], ["Skills and learning", "Ko'nikmalar va o'qish"], ["Stories", "Hikoyalar"], ["Money", "Pul"],
   ["Cities", "Shaharlar"], ["Relationships", "Munosabatlar"], ["Science", "Fan"], ["Lifestyle", "Turmush tarzi"],
   ["Journeys", "Sayohatlar"], ["Culture", "Madaniyat"], ["Media", "Media"], ["Decisions", "Qarorlar"]].forEach((x, i) => { UNIT_INFO[301 + i] = x; });
@@ -736,7 +737,7 @@ const fixCourse = () => { if (S.level && !LEVELS.some(l => l.id === S.level)) S.
 fixCourse();
 const bookPages = n => (6 + (un(n) - 1) * 10) + "–" + (15 + (un(n) - 1) * 10);
 
-const unitSub = n => { const lv = lvOf(n); return lv === "pre" ? bookPages(n) + "-betlar" : lv === "beginner" ? bookPages(n) + "-betlar" : "CEFR " + (lv === "inter" ? "B1+" : "A2"); };
+const unitSub = n => lvOf(n) === "inter" ? "CEFR B1+" : bookPages(n) + "-betlar";
 const unitPats = n => PATTERNS.filter(p => p.unit === n);
 const unitBuild = n => (BUILD.find(b => b.unit === n) || { items: [] }).items;
 const patFrac = p => Math.min(1, (S.pat[p.id] || 0) / p.drill.length);
@@ -3275,7 +3276,7 @@ if (window.MOCK) {
   route(/^mock-run$/, () => MOCK.page());
 }
 
-const APP_V = "202612031448";
+const APP_V = "202612081525";
 let updAt = 0, updShown = false;
 function checkUpdate() {
   if (!/^(www\.)?easywords\.uz$|github\.io$/.test(location.hostname) || updShown || Date.now() - updAt < 6e5) return; updAt = Date.now();
@@ -5439,7 +5440,7 @@ route(/^unit-(\d+)$/, n => {
   const udue = byUnit(n).filter(isDue).length;
   app.innerHTML = `${nav("#unitlar", "Unitlar", `Unit ${un(n)}`)}
   <h2 class="pg-h">${esc(info[0])}</h2>
-  <p class="unituz" style="margin:0">${esc(info[1])}</p>${n > 200 ? `<p class="muted" style="margin:6px 0 0;font-size:13px">${unitSub(n)} · ilova uchun tuzilgan to'plam — kitobdagi ro'yxat bilan aynan mos kelmaydi</p>` : ""}
+  <p class="unituz" style="margin:0">${esc(info[1])}</p>${n > 300 ? `<p class="muted" style="margin:6px 0 0;font-size:13px">${unitSub(n)} · ilova uchun tuzilgan to'plam — kitobdagi ro'yxat bilan aynan mos kelmaydi</p>` : ""}
   <div class="uprog"><div class="r"><b>${st.pct}% o'tildi</b><span>so'z · grammatika · gaplar</span></div><div class="pbar" role="img" aria-label="Unit ${st.pct}% o'tildi"><i class="m" style="width:${st.pct}%"></i></div></div>
 
   <section class="sec">
@@ -5764,7 +5765,7 @@ route(/^soz-(\d+)$/, n => {
     <div class="card"><div class="lh"><h2 id="glh">Qaysi so'zlar?</h2><button id="gall"></button></div><ul class="gl" id="chips" role="group" aria-labelledby="glh"></ul></div>
     <div class="card"><p class="label" id="segl">Yoki bitta tur bilan</p><ul class="gl" aria-labelledby="segl">${SOLO.filter(x => x[0] !== "say" || canSpeak()).map(([m, t, ic, d]) => `<li><button class="mrow" data-m="${m}"><span class="pmi">${ICON[ic]}</span><span class="tx"><b>${t}</b><span>${d}</span></span><span class="go">${ICON.chev}</span></button></li>`).join("")}</ul></div>
     <div class="card"><p class="label">Lug'at ro'yxati</p>
-      <div class="legend">${n > 200 ? `So'z, tarjima va misol gap — ilova uchun tuzilgan to'plam (${unitSub(n)}). <b>[o'qilishi]</b> — o'zbekcha harflarda, urg'uli bo'g'in katta harfda.` : `So'z va tarjima — kitobdan. <b>[o'qilishi]</b> va misol gap — qo'shimcha. ★ — kitobdagi tarjima aniqlashtirilgan.`}</div>
+      <div class="legend">${n > 300 ? `So'z, tarjima va misol gap — ilova uchun tuzilgan to'plam (${unitSub(n)}). <b>[o'qilishi]</b> — o'zbekcha harflarda, urg'uli bo'g'in katta harfda.` : `So'z va tarjima — kitobdan. <b>[o'qilishi]</b> va misol gap — qo'shimcha. ★ — kitobdagi tarjima aniqlashtirilgan.`}</div>
       <div id="list"></div></div>
   </div>`;
 
@@ -5806,7 +5807,7 @@ function wordLi(w) {
   const r = rec(w.id);
   const m = isMastered(w), badge = (r ? `<span class="box ${m ? "m" : ""}">${m ? "mustahkam" : r.b === 0 ? "xato" : Math.min(r.b, 4) + "/5"}</span>` : "") + (isHard(w) ? `<span class="box hard">qiyin</span>` : "");
   return `<li><div class="h"><span class="w">${esc(w.w)}</span>${w.p ? `<span class="p">[${esc(w.p)}]</span>` : ""}${badge}<button aria-label="Tinglash" class="icon say" data-say="${esc(spoken(w))}">${ICON.vol}</button></div>
-    <div class="u">${w.star && w.unit < 200 ? "★ " : ""}${esc(w.u)}${w.star && w.book_u ? ` <span class="bk">(kitobda: ${esc(w.book_u)})</span>` : ""}</div>
+    <div class="u">${w.star && w.unit < 300 ? "★ " : ""}${esc(w.u)}${w.star && w.book_u ? ` <span class="bk">(kitobda: ${esc(w.book_u)})</span>` : ""}</div>
     ${w.pe ? `<div class="e pex"><span class="metag">Siz haqingizda</span>${esc(w.pe)}<small>${esc(w.pt)}</small></div>` : ""}${w.e ? `<div class="e">${esc(w.e)}<small>${esc(w.t)}</small></div>` : ""}
     ${w.bs ? `<div class="bk" style="margin-top:4px">Kitobdan: ${esc(w.bs)}</div>` : ""}${S.hook[w.id] || isHard(w) ? hookBox(w) : ""}</li>`;
 }
@@ -6206,7 +6207,7 @@ function ask() {
     setLabel(Z.title + " · tanishing, keyin eslab topasiz");
     $("#qword").textContent = w.w; $("#qword").className = "q qbig"; $("#qpron").textContent = pr(w);
     $("#tools").classList.remove("hidden"); $("#h1").classList.add("hidden"); $("#h2").classList.add("hidden"); $("#h3").classList.add("hidden");
-    $("#intro").innerHTML = `<div class="iu">${w.star && w.unit < 200 ? "★ " : ""}${esc(w.u)}</div>${myEx(w)}${w.e ? `<div class="ex">${esc(w.e)}<small>${esc(w.t)}</small></div>` : ""}${hookBox(w, !S.hook[w.id])}`;
+    $("#intro").innerHTML = `<div class="iu">${w.star && w.unit < 300 ? "★ " : ""}${esc(w.u)}</div>${myEx(w)}${w.e ? `<div class="ex">${esc(w.e)}<small>${esc(w.t)}</small></div>` : ""}${hookBox(w, !S.hook[w.id])}`;
     $("#intro").classList.remove("hidden");
     say(spoken(w));
     Z.state = "next"; $("#next").classList.remove("hidden"); $("#next").innerHTML = "Tushundim " + ICON.arrow;
@@ -8040,11 +8041,11 @@ function welcomePage() {
     ["Grammatika", "bitta qoida, o'zbekcha", 3, '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/>'], ["Gap tuzish", "so'zlardan gap yig'asiz", 3, '<rect x="3" y="9" width="6" height="6" rx="1.5"/><rect x="11" y="9" width="10" height="6" rx="1.5"/>'],
     ["Tayyor gaplar", "kundalik iboralar, ovoz chiqarib", 2, '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'], ["Tinglash", "video, gap-gap", 5, '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>']];
   const lv = [["A0", "Noldan", "Alifbo, tovushlar, sonlar va darsdagi birinchi gaplar", GUIDES.length + " ta qo'llanma"], ["A1", "Beginner", "O'zingiz, oilangiz va kuningiz haqida gapirish", "10 unit · Navigate"],
-    ["A2", "Elementary", "Xarid, sayohat, sog'liq, o'tgan voqealar", "12 unit"], ["B1", "Pre-intermediate", "Fikr bildirish, rejalar, tajriba haqida hikoya", "12 unit · Navigate"], ["B1+", "Intermediate", "Munozara, frazal fe'llar, shart gaplar", "12 unit"]], LVID = ["zero", "beginner", "elementary", "pre", "inter"];
+    ["A2", "Elementary", "Oila, ish, uy, xarid, sayohat, o'tgan voqealar", "12 unit · Navigate"], ["B1", "Pre-intermediate", "Fikr bildirish, rejalar, tajriba haqida hikoya", "12 unit · Navigate"], ["B1+", "Intermediate", "Munozara, frazal fe'llar, shart gaplar", "12 unit"]], LVID = ["zero", "beginner", "elementary", "pre", "inter"];
   const faq = [["Rostdan ham bepulmi?", "Ha. Obuna, reklama va pullik qism yo'q. Hamma darajalar, hikoyalar va mashqlar ochiq."],
     ["Internet kerakmi?", "Birinchi ochishda kerak. Keyin ilova qurilmangizda saqlanadi va internetsiz ham ishlaydi; ulanganda progress sinxronlanadi."],
     ["Nega Google bilan kirish kerak?", "Faqat progressni saqlash uchun: telefonda boshlab, kompyuterda davom etasiz. Xohlamasangiz — mehmon bo'lib boshlang."],
-    ["Navigate kitobi kerakmi?", "Shart emas. Beginner va Pre-intermediate kitob bilan mos, Elementary va Intermediate — ilova uchun alohida tuzilgan to'plam."],
+    ["Navigate kitobi kerakmi?", "Shart emas. Beginner, Elementary va Pre-intermediate kitob bilan mos, Intermediate — ilova uchun alohida tuzilgan to'plam."],
     ["Telefonga qanday o'rnataman?", "iPhone: Safari → «Ulashish» → «Bosh ekranga». Android: Chrome menyusi → «Ilovani o'rnatish». Keyin oddiy ilova kabi ochiladi."],
     ["Kuniga qancha vaqt kerak?", "Odatda 15–25 daqiqa. Vaqt kam bo'lsa, «2 daqiqa» tezkor takrorini qiling."]];
   app.innerHTML = `<div class="lx"><div class="lx-glow" aria-hidden="true"></div><div class="lx-sent" id="lxsent" aria-hidden="true"></div>
